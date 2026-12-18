@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 34</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 35</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -1593,7 +1593,7 @@ const indEls=[];function updIndicators(){let n=0;const W2=innerWidth/2,H2=innerH
   el.hidden=false;el.classList.toggle('red',e.atk==='smash');el.style.left=(W2+Math.cos(ang)*rx)+'px';el.style.top=(H2-Math.sin(ang)*ry)+'px';el.style.transform=`rotate(${90-ang*180/Math.PI}deg)`;n++;}
  for(let i=n;i<indEls.length;i++)indEls[i].hidden=true;
  const rt=$('#reticle');if(G.lock&&G.mode==='play'){pv.copy(G.lock.pos);pv.y+=1.4*(G.lock.boss?1.8:G.lock.kind==='brute'?1.3:1);pv.project(cam);rt.hidden=pv.z>1;rt.style.left=((pv.x+1)/2*innerWidth)+'px';rt.style.top=((1-pv.y)/2*innerHeight)+'px';}else rt.hidden=true;}
-const ghosts=[];let ghostCD=0;function ghost(){if(G.time<ghostCD||!hero.skin)return;ghostCD=G.time+.045;const m=new W.MeshBasicMaterial({color:0x9a7bff,transparent:true,opacity:.32,blending:W.AdditiveBlending,depthWrite:false});const g=new W.Mesh(bakeSkin(hero.skin),m);hero.skin.updateMatrixWorld();g.matrixAutoUpdate=false;g.matrix.copy(hero.skin.matrixWorld);world.add(g);ghosts.push({g,m,t:0});}
+const ghosts=[];let ghostCD=0;function ghost(){if(G.time<ghostCD||!hero.skin)return;ghostCD=G.time+.1;const m=new W.MeshBasicMaterial({color:0x9a7bff,transparent:true,opacity:.32,blending:W.AdditiveBlending,depthWrite:false});const g=new W.Mesh(bakeSkin(hero.skin),m);hero.skin.updateMatrixWorld();g.matrixAutoUpdate=false;g.matrix.copy(hero.skin.matrixWorld);world.add(g);ghosts.push({g,m,t:0});}
 function updGhosts(dt){for(let i=ghosts.length-1;i>=0;i--){const q=ghosts[i];q.t+=dt;q.m.opacity=.32*(1-q.t/.4);if(q.t>.4){world.remove(q.g);q.m.dispose();q.g.geometry.dispose();ghosts.splice(i,1);}}}
 
 /* ---------- audio ---------- */
@@ -1886,13 +1886,17 @@ function applyAnim(R,A,t,loop,w,tf=1){const n=A.n,f=loop?((t*A.fps)%(n-1)+(n-1))
   if(b===0&&tf<1){_hq0.copy(_aq);_aq.slerp(_qI,1-tf);_hqD.copy(_aq).invert().multiply(_hq0);}/* torso straightens, but the legs keep the clip's world angle */
   else if(b<3&&tf<1)_aq.slerp(_qI,1-tf);
   if((b===9||b===11)&&tf<1)_aq.premultiply(_hqD);
+  if(R.dash){const D=R.dash;if(b===0){_ae.set(D.x,0,D.z);_aq2.setFromEuler(_ae);_aq.premultiply(_aq2);}else if(b===9||b===11){_ae.setFromQuaternion(_aq,'XYZ');_ae.x-=.55*D.k;_aq.setFromEuler(_ae);}else if(b===10||b===12){_ae.setFromQuaternion(_aq,'XYZ');_ae.x+=.8*D.k;_aq.setFromEuler(_ae);}}/* dodge: low crouch, lean into the move */
   if(R.legAmp&&b>=9){_ae.setFromQuaternion(_aq,'XYZ');if(b===9||b===11)_ae.set(_ae.x*1.2,_ae.y*.5,_ae.z*.5+(b===9?-.085:.085));else _ae.set(_ae.x*1.08,0,0);_aq.setFromEuler(_ae);}/* hero run: longer, wider stride */
   B[b].quaternion.slerp(_aq,w);}
- const dy=lerp(A.dy[i0],A.dy[i1],u);const by=R.bodyY??.9;R.body.position.y=lerp(R.body.position.y,by+dy*by*Math.min(1,tf*1.2),w);R.body.rotation.x*=1-w;R.body.rotation.y*=1-w;}
+ const dy=lerp(A.dy[i0],A.dy[i1],u);const by=R.bodyY??.9;R.body.position.y=lerp(R.body.position.y,by+dy*by*Math.min(1,tf*1.2)-(R.dash?.2*R.dash.k:0),w);R.body.rotation.x*=1-w;R.body.rotation.y*=1-w;}
 /* play only the part of an attack clip around its swing, so the hit lands at the middle of the game's hit window */
 function atkT(A,k,hm){const pk=A.pk,s0=Math.max(0,pk-.45),s1=Math.min(A.dur-.05,pk+.4);return k<hm?s0+(pk-s0)*(k/hm):pk+(s1-pk)*((k-hm)/(1-hm));}
 const ATK_CLIP={whirl:'attack2',agni:'slash',split:'slash',cresc:'attack3',bash:'attack',s1:'attack2',s2:'attack3',s3:'attack',s4:'slash',heavy:'slash',riposte:'attack',lunge:'attack3',finish:'slash',kick:'kick',spink:'spinkick'};
 function heroClip(p,dt){const st=p.state;
+ if(st==='dash'&&p.dashDir&&ANIM.run3){const f=fwd(p.yaw),fd=p.dashDir.x*f.x+p.dashDir.z*f.z,sd=p.dashDir.x*f.z-p.dashDir.z*f.x,bl=1-Math.exp(-dt*28);
+  if(Math.abs(sd)>Math.abs(fd)&&ANIM.strafe_l&&ANIM.strafe_r){const A=sd>0?ANIM.strafe_l:ANIM.strafe_r;return[A,.12+p.st*2.6,true,bl,.7];}
+  return[ANIM.run3,(fd<0?-1:1)*(.1+p.st*2.8),true,bl,.7];}
  if(st==='atk'&&p.def){const c=ANIM[ATK_CLIP[p.def.n]];if(!c)return null;const h=p.def.h||[.4,.6];return[c,atkT(c,clamp(p.st/p.def.d,0,1),(h[0]+h[1])/2),false,1-Math.exp(-dt*26),.75];}
  if(st==='finish'&&ANIM.slash)return[ANIM.slash,atkT(ANIM.slash,clamp(p.st/FINISH.d,0,1),.58),false,1-Math.exp(-dt*22),.75];
  if(st==='block'&&ANIM.block)return[ANIM.block,ANIM.block.pk,false,1-Math.exp(-dt*20),.5];
@@ -1934,9 +1938,9 @@ function animPlayer(dt){const p=Pl,R=hero;R.root.position.copy(p.pos);R.root.rot
  else if(!p.onGround){T=P0();const fall=(p.vy||0)<0?clamp(-(p.vy||0)/9,0,1):0;T.lK=lerp(1.25,.75,fall);T.rK=lerp(.95,.55,fall);T.lH=lerp(-1.0,-.6,fall);T.rH=lerp(.25,-.25,fall);T.lS=[-.35,0,-.85];T.rS=[-.45,0,.8];T.lE=-.35;T.rE=-.5;T.sx=.12;}
  else{const w=clamp(p.speed/7.2,0,1);p.phase+=dt*(2.4+p.speed*1.05);const I=poseIdle(P0(),G.time,combat);const Rn=poseRun(P0(),p.phase,Math.max(w,.001));if(combat){Rn.rS=[-.9+Math.sin(p.phase)*.2,0,.25];Rn.rE=-.8;}
   T=blendPose(I,Rn,Math.min(1,w*1.7));T.sz+=clamp(-(p.turnRate||0)*.06,-.24,.24);T.sx+=w*.06;a=1-Math.exp(-dt*11);}
- {const ac=heroClip(p,dt);if(ac){R.legAmp=ac[0]===ANIM.run3;applyAnim(R,ac[0],ac[1],ac[2],ac[3],ac[4]);R.legAmp=false;
+ {const ac=heroClip(p,dt);if(ac){R.legAmp=ac[0]===ANIM.run3&&p.state!=='dash';if(p.state==='dash'&&p.dashDir){const f=fwd(p.yaw),fd=p.dashDir.x*f.x+p.dashDir.z*f.z,sd=p.dashDir.x*f.z-p.dashDir.z*f.x,k=Math.sin(Math.min(1,p.st/.32)*Math.PI)*.6+.4;R.dash={k,x:.32*fd*k,z:-.38*sd*k};}else R.dash=null;applyAnim(R,ac[0],ac[1],ac[2],ac[3],ac[4]);R.legAmp=false;R.dash=null;
   /* the plain Mixamo run/jump pump the sword arm like a sprinter; keep the blade arm in the sword-and-shield guard instead */
-  if(ac[0]===ANIM.run3||ac[0]===ANIM.jump||ac[0]===ANIM.run_jump)swordCarry(R,ac[0]===ANIM.run3?(p.aRun||0)/ANIM.run3.dur*6.283:0,dt,ac[0]!==ANIM.run3,p.vy||0);}else{applyPose(R,T,a);if(!p.onGround&&(p.state==='idle'||p.state==='run'))swordCarry(R,0,dt,true,p.vy||0);}}
+  if(ac[0]===ANIM.run3||ac[0]===ANIM.jump||ac[0]===ANIM.run_jump||p.state==='dash')swordCarry(R,ac[0]===ANIM.run3?(p.state==='dash'?ac[1]:(p.aRun||0))/ANIM.run3.dur*6.283:0,dt,ac[0]===ANIM.jump||ac[0]===ANIM.run_jump,p.vy||0);}else{applyPose(R,T,a);if(!p.onGround&&(p.state==='idle'||p.state==='run'))swordCarry(R,0,dt,true,p.vy||0);}}
  if(p.state==='atk'&&p.def&&p.def.spin){const k=clamp(p.st/p.def.d,0,1);R.body.rotation.y=-p.def.spin*Math.PI*2*(k*k*(3-2*k));}
  if(R.eyes){const b=(G.time%4.3)<.11||p.state==='sleep';for(const e of R.eyes)e.scale.y=b?.1:1;}
  const tr=p.state==='atk'&&(p.def.multi||p.st/p.def.d>p.def.h[0]-.15&&p.st/p.def.d<p.def.h[1]+.1)||p.state==='dive'||p.state==='finish'&&p.st>.4&&p.st<.7;urumiFx.visible=p.state==='atk'&&p.def.n==='urumi';if(urumiFx.visible){urumiFx.rotation.y-=dt*16;urumiFx.children[0].material.opacity=.55+Math.random()*.3;}heroTrail.col.set(G.kaalT>0?0xc0a8ff:0xffc870);updTrail(heroTrail,R,tr);}
@@ -2262,10 +2266,10 @@ $('#rsCp').onclick=restartCheckpoint;$('#rsCh').onclick=restartChapter;$('#rsPro
 $('#bRestC').onclick=restartChapter;$('#bQuitD').onclick=quitTitle;$('#bQuitE').onclick=quitTitle;
 $('#bNext').onclick=()=>startChapter1(true);$('#bCh1').onclick=()=>startChapter1(false);
 /* ---- settings ---- */
-const SET=Object.assign({cam:0,music:.5,sfx:.9,voice:true,dof:true,bloom:.35,grain:true,shake:1,quality:0,sens:1,invY:false,subs:true,diff:1},(()=>{try{return JSON.parse(localStorage.getItem('astraSet')||'{}');}catch(_){return{};}})());if(SET.qv!==2){SET.quality=0;SET.qv=2;}/* new Ultra HD tier is the default */
+const SET=Object.assign({cam:0,music:.5,sfx:.9,voice:true,dof:true,bloom:.35,grain:true,shake:1,quality:0,sens:1,invY:false,subs:true,diff:1},(()=>{try{return JSON.parse(localStorage.getItem('astraSet')||'{}');}catch(_){return{};}})());if(SET.qv!==3){SET.quality=1;SET.qv=3;}/* new Ultra HD tier is the default */
 function applySet(){try{localStorage.setItem('astraSet',JSON.stringify(SET));}catch(_){}
  if(sfxG)sfxG.gain.value=SET.sfx;bloom.strength=SET.bloom;grade.uniforms.grain.value=SET.grain?1:0;subEl.style.visibility=SET.subs?'visible':'hidden';if(VO.on!==SET.voice)setVO(SET.voice);
- const q=SET.quality;const pr=Math.min(devicePixelRatio||1,[2,1.75,1.3,1][q]);R.setPixelRatio(pr);composer.setPixelRatio(pr);if(gtao){gtaoOff=q===3;gtao.enabled=!gtaoOff&&scene===world;}
+ const q=SET.quality;const big=innerWidth*innerHeight>1.6e6;const pr=Math.min(devicePixelRatio||1,(big?[1.75,1.25,1,.8]:[2,1.5,1.2,.9])[q]);R.setPixelRatio(pr);composer.setPixelRatio(pr);if(gtao){gtaoOff=q===3;gtao.enabled=!gtaoOff&&scene===world;}
  /* Ultra HD: 4K sun shadows with a softer filter, maximum texture filtering, full-resolution bloom, stronger detail sharpening */
  {const ss=[4096,2048,2048,1024][q];if(sun.shadow.mapSize.x!==ss){sun.shadow.mapSize.set(ss,ss);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}sun.shadow.radius=q===0?4:3;
   const an=q===0?R.capabilities.getMaxAnisotropy():8;if(window._anis!==an){window._anis=an;const seen=new Set();world.traverse(o=>{if(!o.material)return;for(const m of[].concat(o.material))for(const k of['map','normalMap','roughnessMap','aoMap','emissiveMap']){const t=m[k];if(t&&!seen.has(t)){seen.add(t);t.anisotropy=an;t.needsUpdate=true;}}});}
@@ -2312,7 +2316,7 @@ function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.
  for(const q of mists){q.m.position.x+=dt*q.s;if(q.m.position.x>140)q.m.position.x=-140;}
  zoneCheck();fireFlicker(G.time);updFlameSheets();updSec(Math.min(dt,.05));try{lipTick(Math.min(dt,.05));}catch(_){}if(scene===world)updLights(dt);FX.fl.p.material.uniforms.uPS.value=FX.sm.p.material.uniforms.uPS.value=R.getPixelRatio()*innerHeight/(2*Math.tan(cam.fov*Math.PI/360));composer.render(dt);adapt(dt);for(const k in pressed)pressed[k]=false;}
 let aT0=performance.now(),aN=0,aLvl=0,aGood=0;function adapt(dt){aN++;const now=performance.now();if(now-aT0>2000){const fps=aN*1000/(now-aT0);aT0=now;aN=0;if(G.mode==='title'||G.mode==='pause')return;
- if(fps<38&&aLvl<5){aLvl++;aGood=0;
+ if(fps<44&&aLvl<5){aLvl++;aGood=0;
   if(aLvl===1){if(gtao){gtao.enabled=false;gtaoOff=true;}}
   else if(aLvl===2){R.setPixelRatio(Math.min(R.getPixelRatio(),1.4));composer.setPixelRatio(R.getPixelRatio());}
   else if(aLvl===3){bloom.resolution.set(innerWidth/4,innerHeight/4);sun.shadow.mapSize.set(1024,1024);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null;LPOOL.real.slice(4).forEach(L=>L.intensity=0);LPOOL.real.length=4;}
