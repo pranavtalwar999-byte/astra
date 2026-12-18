@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Astra — The Night the Earth Woke</title>
 <meta name="claude:search" content="Astra is a third-person 3D action game set in ancient India, played in the browser. It opens with a cinematic about the Trimurti, seven divine Astras and the fallen keeper Kalantak, then you defend a South Indian village at dusk from risen warriors with sword combos, parries, dodges and a time-slowing Astra power. Mythology action game in the spirit of God of War, with a story codex of chapters, gods and bosses.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +71,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 35</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 36</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -351,8 +352,11 @@ kbd{font:700 14px Cinzel,serif;border:1px solid rgba(233,179,92,.5);padding:1px 
 <div class="pm-foot"><span><kbd>Esc</kbd> Back</span><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Select</span></div>
 </div>
 
-<script>setTimeout(()=>{const s=document.getElementById('status');if(s&&/Loading/.test(s.textContent))s.textContent='Still loading… if this stays, check your connection and reload.';},25000);</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>setTimeout(()=>{const s=document.getElementById('status');if(s&&/Loading/.test(s.textContent))s.textContent='Still loading… if this stays, check your connection and reload.';},120000);</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+<link rel="modulepreload" href="lib/three/three.module.min.js">
+<link rel="modulepreload" href="camera.js">
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -368,11 +372,16 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {ThirdPersonCamera,CAMERA_CONFIG} from './camera.js';
 window.THREE=THREE;
 {
-const $=s=>document.querySelector(s);
+const $Q=new Map(),$=s=>{let e=$Q.get(s);if(!e||!e.isConnected){e=document.querySelector(s);if(e)$Q.set(s,e);}return e;};
 const status=$('#status');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{b.closest('.panel').hidden=true;};
 $('#bStory').onclick=()=>{$('#codex').hidden=false;};
 $('#bCtrl').onclick=()=>{$('#ctrl').hidden=false;};
+/* ---- Build 36 load tracker: every fetch and three.js loader is counted, so play only starts once all of it is in memory ---- */
+const LOADQ={pend:0,done:0,last:performance.now()};
+{const f0=window.fetch.bind(window);window.fetch=(...a)=>{LOADQ.pend++;LOADQ.last=performance.now();return f0(...a).finally(()=>{LOADQ.pend--;LOADQ.done++;LOADQ.last=performance.now();});};
+ const M=THREE.DefaultLoadingManager,s0=M.itemStart.bind(M),e0=M.itemEnd.bind(M),r0=M.itemError.bind(M);
+ M.itemStart=u=>{LOADQ.pend++;LOADQ.last=performance.now();s0(u);};M.itemEnd=u=>{LOADQ.pend--;LOADQ.done++;LOADQ.last=performance.now();e0(u);};M.itemError=u=>{r0(u);};}
 if(!window.THREE){status.textContent='Could not load the 3D engine. Check your connection and reload.';}
 else{init().catch(e=>{status.textContent='Error starting the game: '+e.message;console.error(e);});}
 
@@ -2273,7 +2282,7 @@ function applySet(){try{localStorage.setItem('astraSet',JSON.stringify(SET));}ca
  /* Ultra HD: 4K sun shadows with a softer filter, maximum texture filtering, full-resolution bloom, stronger detail sharpening */
  {const ss=[4096,2048,2048,1024][q];if(sun.shadow.mapSize.x!==ss){sun.shadow.mapSize.set(ss,ss);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}sun.shadow.radius=q===0?4:3;
   const an=q===0?R.capabilities.getMaxAnisotropy():8;if(window._anis!==an){window._anis=an;const seen=new Set();world.traverse(o=>{if(!o.material)return;for(const m of[].concat(o.material))for(const k of['map','normalMap','roughnessMap','aoMap','emissiveMap']){const t=m[k];if(t&&!seen.has(t)){seen.add(t);t.anisotropy=an;t.needsUpdate=true;}}});}
-  bloom.resolution.set(innerWidth/(q===0?1:2),innerHeight/(q===0?1:2));if(!window._anisT){window._anisT=1;setTimeout(()=>{window._anis=null;applySet();},14000);}grade.uniforms.sharp&&(grade.uniforms.sharp.value=q===0?.7:q===1?.5:.3);}
+  bloom.resolution.set(innerWidth/(q===0?1:2),innerHeight/(q===0?1:2));grade.uniforms.sharp&&(grade.uniforms.sharp.value=q===0?.7:q===1?.5:.3);}
  document.querySelectorAll('.pm-set input[type=range]').forEach(r=>{r.value=SET[r.dataset.k];r.style.setProperty('--v',((r.value-r.min)/(r.max-r.min)*100)+'%');});
  document.querySelectorAll('.pm-set .tg').forEach(t=>t.textContent=SET[t.dataset.k]?'On':'Off');document.querySelectorAll('.pm-set .cy').forEach(c=>c.textContent=c.dataset.o.split(',')[SET[c.dataset.k]]);}
 document.querySelectorAll('.pm-set input[type=range]').forEach(r=>r.oninput=()=>{SET[r.dataset.k]=+r.value;applySet();});
@@ -2319,20 +2328,22 @@ let aT0=performance.now(),aN=0,aLvl=0,aGood=0;function adapt(dt){aN++;const now=
  if(fps<44&&aLvl<5){aLvl++;aGood=0;
   if(aLvl===1){if(gtao){gtao.enabled=false;gtaoOff=true;}}
   else if(aLvl===2){R.setPixelRatio(Math.min(R.getPixelRatio(),1.4));composer.setPixelRatio(R.getPixelRatio());}
-  else if(aLvl===3){bloom.resolution.set(innerWidth/4,innerHeight/4);sun.shadow.mapSize.set(1024,1024);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null;LPOOL.real.slice(4).forEach(L=>L.intensity=0);LPOOL.real.length=4;}
+  else if(aLvl===3){bloom.resolution.set(innerWidth/4,innerHeight/4);sun.shadow.mapSize.set(1024,1024);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null;LPOOL.max=4;}
   else if(aLvl===4){R.setPixelRatio(Math.min(R.getPixelRatio(),1.1));composer.setPixelRatio(R.getPixelRatio());if(window.GRASS)GRASS.count=Math.floor(GRASS.count*.5);}
   else if(aLvl===5){R.setPixelRatio(.9);composer.setPixelRatio(.9);bokeh.enabled=false;SET.dof=false;}}}}
 let gtaoOff=false;
+/* HUD writes: skip when the page already shows that value, so the browser doesn't restyle the HUD every frame */
+const SS=(e,k,v)=>{if(!e)return;if(typeof v==='number')v=k==='opacity'?String(v):String(+v.toFixed(2));else if(v.endsWith('%'))v=(+parseFloat(v).toFixed(2))+'%';if(e.style[k]!==v)e.style[k]=v;},ST=(e,v)=>{if(!e)return;v=String(v);if(e.textContent!==v)e.textContent=v;};
 function ctlFrame(dt){updPlayer(dt,Pl.state!=='dead');
- if(G.slowT>0)G.slowT-=dt;if(G.kaalT>0)G.kaalT-=dt;$('#kaalfx').style.opacity=(G.kaalT>0||G.slowT>0)?1:0;
- $('#hpb i').style.width=(Pl.hp/Pl.max*100)+'%';$('#hpb em').style.width=(Pl.hp/Pl.max*100)+'%';$('#asb i').style.width=Pl.astra+'%';$('#asb').classList.toggle('full',Pl.astra>=100);
- $('#rgb i').style.width=Pl.rage+'%';$('#rgb').classList.toggle('full',Pl.rage>=100&&has('veera'));$('#rgl').textContent=has('veera')?(Pl.rage>=100?'Veera Rasa · R':'Veera Rasa'):'Veera Rasa · locked';
- $('#lvl').textContent=Pl.level;const lo=LV[Pl.level-1],hi=LV[Pl.level];const fr=Pl.level>=LV.length-1?1:clamp((Pl.xp-lo)/(hi-lo),0,1);$('#xpring').style.strokeDashoffset=276.5*(1-fr);$('#xpt').textContent=Pl.level>=LV.length-1?'Max level':`${Pl.xp} / ${hi} xp`;
- $('#ragefx').style.opacity=Pl.rageT>0?1:0;updIndicators();
- {const se=enemies.find(e=>e.state==='stunned'&&e.pos.distanceTo(Pl.pos)<3.4);const pr=$('#prompt');if(se&&Pl.state!=='finish'){pr.hidden=false;pr.innerHTML='<span class=key>E</span> Antim Prahar';}else if(pr.innerHTML.includes('Antim'))pr.hidden=true;}
- if(G.bossE&&G.phase==='boss')$('#boss .bar i').style.width=Math.max(0,G.bossE.hp/G.bossE.max*100)+'%';
- G.comboT-=dt;const ce=$('#combo');if(G.comboT>0&&G.combo>1){ce.querySelector('b').textContent=G.combo;ce.querySelector('i').textContent=G.combo>=35?'Veera!':G.combo>=20?'Brutal':G.combo>=10?'Fierce':G.combo>=5?'Good':'';ce.style.opacity=1;}else{ce.style.opacity=0;if(G.comboT<=0)G.combo=0;}
- if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('#banner').style.opacity=0;}
+ if(G.slowT>0)G.slowT-=dt;if(G.kaalT>0)G.kaalT-=dt;SS($('#kaalfx'),'opacity',(G.kaalT>0||G.slowT>0)?1:0);
+ SS($('#hpb i'),'width',(Pl.hp/Pl.max*100)+'%');SS($('#hpb em'),'width',(Pl.hp/Pl.max*100)+'%');SS($('#asb i'),'width',Pl.astra+'%');$('#asb').classList.toggle('full',Pl.astra>=100);
+ SS($('#rgb i'),'width',Pl.rage+'%');$('#rgb').classList.toggle('full',Pl.rage>=100&&has('veera'));ST($('#rgl'),has('veera')?(Pl.rage>=100?'Veera Rasa · R':'Veera Rasa'):'Veera Rasa · locked');
+ ST($('#lvl'),Pl.level);const lo=LV[Pl.level-1],hi=LV[Pl.level];const fr=Pl.level>=LV.length-1?1:clamp((Pl.xp-lo)/(hi-lo),0,1);SS($('#xpring'),'strokeDashoffset',276.5*(1-fr));ST($('#xpt'),Pl.level>=LV.length-1?'Max level':`${Pl.xp} / ${hi} xp`);
+ SS($('#ragefx'),'opacity',Pl.rageT>0?1:0);updIndicators();
+ {const se=enemies.find(e=>e.state==='stunned'&&e.pos.distanceTo(Pl.pos)<3.4);const pr=$('#prompt');if(se&&Pl.state!=='finish'){pr.hidden=false;if(!pr.innerHTML.includes('Antim'))pr.innerHTML='<span class=key>E</span> Antim Prahar';}else if(pr.innerHTML.includes('Antim'))pr.hidden=true;}
+ if(G.bossE&&G.phase==='boss')SS($('#boss .bar i'),'width',Math.max(0,G.bossE.hp/G.bossE.max*100)+'%');
+ G.comboT-=dt;const ce=$('#combo');if(G.comboT>0&&G.combo>1){ST(ce.querySelector('b'),G.combo);ST(ce.querySelector('i'),G.combo>=35?'Veera!':G.combo>=20?'Brutal':G.combo>=10?'Fierce':G.combo>=5?'Good':'');SS(ce,'opacity',1);}else{SS(ce,'opacity',0);if(G.comboT<=0)G.combo=0;}
+ if(bannerT>0){bannerT-=dt;if(bannerT<=0)SS($('#banner'),'opacity',0);}
  const alive=enemies.filter(e=>e.state!=='dead').length;
  if(G.phase==='wave'&&alive===0&&!DIR.q.length){
   if(G.wave===0){G.phase='between';G.waveT=3.2;setObj('The ground is shaking again…');}
@@ -2559,7 +2570,7 @@ async function loadRGBE(url,scale,tint,rot=0,cap=6e4){const blob=await (await fe
   fragmentShader:'uniform sampler2D t;uniform float s;uniform vec3 c;uniform float r;uniform float cp;varying vec2 u;void main(){vec4 p=texture2D(t,vec2(fract(u.x+r),1.-u.y));float e=p.a*255.;vec3 v=e<1.?vec3(0.):p.rgb*255.*exp2(e-136.);gl_FragColor=vec4(min(v,vec3(cp))*s*c,1.);}',depthTest:false,depthWrite:false});
  const q=new W.Mesh(new W.PlaneGeometry(2,2),mat),sc=new W.Scene();sc.add(q);const oc=new W.OrthographicCamera(-1,1,1,-1,0,1);const prev=R.getRenderTarget(),tm=R.toneMapping;R.toneMapping=W.NoToneMapping;R.setRenderTarget(rt);R.render(sc,oc);R.setRenderTarget(prev);R.toneMapping=tm;
  rt.texture.mapping=W.EquirectangularReflectionMapping;src.dispose();mat.dispose();q.geometry.dispose();bmp.close&&bmp.close();return rt.texture;}
-(async()=>{try{
+HDR.ready=(async()=>{try{
  const bg=await loadRGBE('tex/sky_night.png',.06,0x9ab4ff,0,60);HDR.nightBg=bg;
  const fe=await loadRGBE('tex/sky_forest.png',.55,0x8ab0c8);HDR.forestEnv=pmrem.fromEquirectangular(fe).texture;fe.dispose();
  const ne=await loadRGBE('tex/sky_night.png',.35,0x9ab4ff);HDR.nightEnv=pmrem.fromEquirectangular(ne).texture;ne.dispose();
@@ -2987,13 +2998,13 @@ const LPOOL={real:[],virt:new Set(),scanT:0};
 wetStone(window.SLABM,'slab');wetStone(window.PAVEM,'pave');wetStone(mSand,'s');wetStone(mSand2,'s2');wetStone(mStone,'st');
 hero.root.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m&&m.metalness>=.6&&!m.userData.metT){m.userData.metT=1;m.roughness=Math.min(m.roughness,.26);m.envMapIntensity=1.5;}});
 for(let i=0;i<6;i++){const L=new W.PointLight(0xffffff,0,10,1.6);world.add(L);LPOOL.real.push(L);}
-function lightScan(){world.traverse(o=>{if(o.isPointLight&&!LPOOL.virt.has(o)&&!LPOOL.real.includes(o)){o.visible=false;LPOOL.virt.add(o);}});}
-const _lp=new W.Vector3();function updLights(dt){LPOOL.scanT-=dt;if(LPOOL.scanT<=0){LPOOL.scanT=1;lightScan();}
+function lightScan(){world.traverse(o=>{if(o.isPointLight&&!LPOOL.virt.has(o)&&!LPOOL.real.includes(o)){o.visible=false;LPOOL.virt.add(o);}});for(const L of LPOOL.virt)if(L.visible)L.visible=false;}
+const _lp=new W.Vector3();function updLights(dt){lightScan();
  const c=cam.position,cand=[];
  for(const L of LPOOL.virt){if(L.intensity<=.01)continue;let p=L.parent,ok=!!p;while(p){if(!p.visible&&p!==world&&!p.isLight){ok=false;break;}if(p===world)break;p=p.parent;}if(!ok||!p)continue;
-  L.getWorldPosition(_lp);const d=_lp.distanceTo(c),reach=(L.distance||30)*1.4+18;if(d>reach)continue;cand.push([L.intensity/(d*d+30),L,_lp.clone()]);}
+  const lp=L.__wp||(L.__wp=new W.Vector3());L.getWorldPosition(lp);const d=lp.distanceTo(c),reach=(L.distance||30)*1.4+18;if(d>reach)continue;cand.push([L.intensity/(d*d+30),L,lp]);}
  cand.sort((a,b)=>b[0]-a[0]);
- for(let i=0;i<LPOOL.real.length;i++){const R0=LPOOL.real[i],e=cand[i];if(!e){R0.intensity=0;continue;}const L=e[1];R0.position.copy(e[2]);R0.color.copy(L.color);R0.intensity=L.intensity;R0.distance=L.distance;R0.decay=L.decay;}}
+ for(let i=0;i<LPOOL.real.length;i++){const R0=LPOOL.real[i],e=i<(LPOOL.max||6)?cand[i]:null;if(!e){R0.intensity=0;continue;}const L=e[1];R0.position.copy(e[2]);R0.color.copy(L.color);R0.intensity=L.intensity;R0.distance=L.distance;R0.decay=L.decay;}}
 lightScan();
 {const zone=(x,z)=>z>-80&&Math.abs(x)<22&&(z<-49.3||(z<-44&&Math.abs(x)>=8.9));const dead=new Set();
  for(const o of[...world.children]){if(!PRE_MT.has(o)||o===frag||!(o.isMesh||o.isSprite||o.isGroup||o.isPointLight||o.isPoints))continue;const p=o.position;if(zone(p.x,p.z)&&p.y>TB-6&&p.y<TB+45){world.remove(o);dead.add(o);}}
@@ -3005,7 +3016,37 @@ lightScan();
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
 window.__A={spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
-applySet();status.textContent='';{const tb=[...document.querySelectorAll('#tNav button')];let ti=0;const tf=i=>{ti=(i+tb.length)%tb.length;tb.forEach((b,j)=>b.classList.toggle('on',j===ti));};tb.forEach((b,i)=>b.onmouseenter=()=>tf(i));addEventListener('keydown',e=>{if(G.mode!=='title'||$('#title').hidden||!$('#codex').hidden||!$('#ctrl').hidden)return;if(e.key==='ArrowDown'){tf(ti+1);e.preventDefault();}else if(e.key==='ArrowUp'){tf(ti-1);e.preventDefault();}else if(e.key==='Enter'&&document.activeElement===document.body){tb[ti].click();}});}setTimeout(()=>$('#title').classList.add('live'),400);$('#bBegin').disabled=false;
+/* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
+{const tip=$('#bBegin');tip.disabled=true;
+ const showP=t=>{status.textContent=t;};
+ /* 1. wait until every fetch / texture / model has landed and the HDR skies are built */
+ let stable=0;await new Promise(res=>{const iv=setInterval(()=>{const busy=LOADQ.pend>0;stable=busy?0:stable+1;showP(busy?`Loading the world… ${LOADQ.done} files in`:'Loading the world…');if(stable>=4){clearInterval(iv);res();}},150);});
+ try{await HDR.ready;}catch(_){}
+ await new Promise(r=>setTimeout(r,50));if(LOADQ.pend>0)await new Promise(res=>{const iv=setInterval(()=>{if(LOADQ.pend===0){clearInterval(iv);res();}},100);});
+ applySet();
+ showP('Preparing shaders…');await new Promise(r=>requestAnimationFrame(r));
+ /* 2. compile + upload: render every scene once off-screen with everything shown and nothing culled */
+ const wrt=new W.WebGLRenderTarget(256,144,{type:W.HalfFloatType,samples:4});
+ const warm=async sc=>{const hid=[],cul=[];sc.traverse(o=>{if(o.isLight)return;if(!o.visible){o.visible=true;hid.push(o);}if((o.isMesh||o.isPoints||o.isSprite||o.isLine)&&o.frustumCulled){o.frustumCulled=false;cul.push(o);}});
+  try{if(R.compileAsync)await R.compileAsync(sc,cam);}catch(e){console.warn('compileAsync',e);}
+  /* run the real post chain too: AO and depth of field draw the scene with their own shaders */
+  try{R.domElement.style.opacity=0;const be=bokeh.enabled,ge=gtao&&gtao.enabled;bokeh.enabled=true;if(gtao)gtao.enabled=sc===world;rpass.scene=sc;bokeh.scene=sc;composer.render(0);bokeh.enabled=be;if(gtao)gtao.enabled=ge;}catch(e){console.warn('warm',e);}
+  for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true;};
+ const tmp=[];try{const bk=G.bossKind;
+  for(const k of['soldier','spear','brute','ghoul','pishacha'])tmp.push(makeEnemy(false,k).root);
+  G.bossKind=null;tmp.push(makeEnemy(true).root);G.bossKind='vetala';tmp.push(makeEnemy(true).root);G.bossKind=bk;
+  for(const r of tmp){r.position.set(Pl.pos.x,Pl.pos.y,Pl.pos.z-6);world.add(r);}
+  const tr=makeTrail(0xff7030);tmp.push(tr.m);}catch(e){console.warn('warm enemies',e);}
+ const fo=forestOn;lightScan();
+ try{setForest(true);await warm(world);}catch(e){console.warn(e);}await new Promise(r=>requestAnimationFrame(r));
+ try{setForest(false);await warm(world);}catch(e){console.warn(e);}await new Promise(r=>requestAnimationFrame(r));
+ try{await warm(cosmos);}catch(e){console.warn(e);}rpass.scene=bokeh.scene=scene;
+ for(const r of tmp)world.remove(r);
+ if(fo)setForest(true);setDoom(.42);
+ /* post passes used later (depth of field in cinematics) */
+ wrt.dispose();window.__WARM={programs:R.info.programs.length,textures:R.info.memory.textures};
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));R.domElement.style.opacity='';}
+status.textContent='';{const tb=[...document.querySelectorAll('#tNav button')];let ti=0;const tf=i=>{ti=(i+tb.length)%tb.length;tb.forEach((b,j)=>b.classList.toggle('on',j===ti));};tb.forEach((b,i)=>b.onmouseenter=()=>tf(i));addEventListener('keydown',e=>{if(G.mode!=='title'||$('#title').hidden||!$('#codex').hidden||!$('#ctrl').hidden)return;if(e.key==='ArrowDown'){tf(ti+1);e.preventDefault();}else if(e.key==='ArrowUp'){tf(ti-1);e.preventDefault();}else if(e.key==='Enter'&&document.activeElement===document.body){tb[ti].click();}});}setTimeout(()=>$('#title').classList.add('live'),400);$('#bBegin').disabled=false;
 }
 }
 </script>
