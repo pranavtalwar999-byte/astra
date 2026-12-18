@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 36</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 37</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -376,7 +376,7 @@ const status=$('#status');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{b.closest('.panel').hidden=true;};
 $('#bStory').onclick=()=>{$('#codex').hidden=false;};
 $('#bCtrl').onclick=()=>{$('#ctrl').hidden=false;};
-/* ---- Build 36 load tracker: every fetch and three.js loader is counted, so play only starts once all of it is in memory ---- */
+/* ---- Build 37 load tracker: every fetch and three.js loader is counted, so play only starts once all of it is in memory ---- */
 const LOADQ={pend:0,done:0,last:performance.now()};
 {const f0=window.fetch.bind(window);window.fetch=(...a)=>{LOADQ.pend++;LOADQ.last=performance.now();return f0(...a).finally(()=>{LOADQ.pend--;LOADQ.done++;LOADQ.last=performance.now();});};
  const M=THREE.DefaultLoadingManager,s0=M.itemStart.bind(M),e0=M.itemEnd.bind(M),r0=M.itemError.bind(M);
@@ -1230,7 +1230,10 @@ function mhMats(k,o={}){const S=SC[k],T=mhTex(k);return S.names.map(n=>{
  if(n==='teeth')return mhPatch(new W.MeshStandardMaterial({color:o.teeth??0xbfae8a,roughness:.45}),{});
  return mhPatch(new W.MeshStandardMaterial({color:o.cloth??0x7a1a10,roughness:.88,normalMap:TX_.cloth,normalScale:new W.Vector2(.7,.7),side:W.DoubleSide,emissive:o.clothE??0}),{rim:o.rim});});}
 status.textContent='Sculpting the characters…';
-await Promise.all(['hero','undead','brute','amma','divine','veer','amma2','vetala2','ghoul','preta','villm','villf','sage'].map(loadMH));
+const MX={clips:{},ok:false};
+const MX_CLIPS=['ss_idle','combat_idle','run','sprint','strafe_l','strafe_r','run_back','jump','run_jump','slash_combo','high_attack','low_attack','cross_slash','power_slash','down_slash','jump_attack','kick','roundhouse','spin_kick','spin_attack','block_idle','block_hit','roll','dodge_back','hit','hit_big','death','get_up','kneel_idle','power_up'];
+const MX_ATK={s1:'high_attack',s2:'cross_slash',s3:'down_slash',s4:'low_attack',heavy:'power_slash',agni:'power_slash',finish:'power_slash',whirl:'spin_attack',urumi:'slash_combo',cresc:'slash_combo',split:'down_slash',riposte:'cross_slash',lunge:'jump_attack',launch:'high_attack',kick:'kick',bash:'kick',spink:'spin_kick'};
+await Promise.all([...['hero','undead','brute','amma','divine','veer','amma2','vetala2','ghoul','preta','villm','villf','sage'].map(loadMH),loadMX()]);
 status.textContent='Loading the world…';
 /* skin / cloth / bone shader: per-region colour & roughness, triplanar micro-detail bump, ember cracks, fresnel rim */
 function sculptMat(pal,o={}){const m=new W.MeshPhysicalMaterial({color:0xffffff,roughness:1,metalness:o.metal||0,sheen:o.sheen??.45,sheenColor:new W.Color(o.sheenC??0x8a2a10),sheenRoughness:.55,clearcoat:o.cc??0,clearcoatRoughness:.5});
@@ -1351,6 +1354,67 @@ function beardStrands(k,col=0xeee8dc,len=1){const le=JV(k,'leye'),NO=SC[k].NO,P=
  for(let j=0;j<n;j++){const i=cand[(rr()*cand.length)|0];p.fromBufferAttribute(P,i);nn.fromBufferAttribute(N,i).normalize();const chin=Math.max(0,(le.y-.07-p.y))/.08;
   const dir=new W.Vector3(nn.x*.25,-1,nn.z*.45+.15).normalize();q.setFromUnitVectors(DN,dir);const L=(.03+chin*.11+rr()*.03)*len;sc.set(1+rr()*.6,L,1+rr()*.6);m.compose(new W.Vector3(p.x-NO.x,p.y-NO.y,p.z-NO.z),q,sc);im.setMatrixAt(j,m);}
  im.castShadow=true;return im;}
+/* ---------- Build 37: Veer on a full 51-bone Mixamo skeleton, animated by motion-capture clips ----------
+   chars/veer_rig.glb = Veer's own mesh auto-rigged in Mixamo; anim/mx/*.json = 30 mocap clips (52 bones, 30 fps).
+   The old 13-joint rig stays as an invisible frame: its joints become sockets on the new bones, so the sword,
+   trails and VFX that hang off R.rA.hand / R.spine / R.neck keep working. Clips cross-fade through an AnimationMixer. */
+function mxDec(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Float32Array(u.buffer);}
+function mxClip(name,J){const Q=mxDec(J.q),P=mxDec(J.hp),nb=J.bones.length,n=J.n,times=new Float32Array(n);for(let i=0;i<n;i++)times[i]=i/J.fps;
+ const tr=J.bones.map((b,k)=>{const v=new Float32Array(n*4);for(let i=0;i<n;i++)for(let c=0;c<4;c++)v[i*4+c]=Q[(i*nb+k)*4+c];return new W.QuaternionKeyframeTrack(b+'.quaternion',times,v);});
+ /* in place: the game moves Veer itself, so the hips keep the clip's height and sway but not its travel */
+ const hv=new Float32Array(n*3),ex=P[(n-1)*3]-P[0],ez=P[(n-1)*3+2]-P[2];
+ for(let i=0;i<n;i++){const u=i/(n-1);hv[i*3]=P[0]+clamp(P[i*3]-P[0]-ex*u,-.25,.25);hv[i*3+1]=P[i*3+1];hv[i*3+2]=P[2]+clamp(P[i*3+2]-P[2]-ez*u,-.25,.25);}
+ tr.push(new W.VectorKeyframeTrack('mixamorigHips.position',times,hv));
+ const c=new W.AnimationClip(name,J.dur,tr);c.userData={travel:Math.hypot(ex,ez)};return c;}
+async function loadMX(){try{const [gl,...cl]=await Promise.all([new GLTFLoader().loadAsync('chars/veer_rig.glb'),...MX_CLIPS.map(n=>fetch('anim/mx/'+n+'.json').then(r=>r.json()))]);
+  MX.gl=gl;MX_CLIPS.forEach((n,i)=>{MX.clips[n]=mxClip(n,cl[i]);});MX.ok=true;}catch(e){console.warn('Mixamo rig not loaded, using the old rig',e);}}
+function upgradeHeroMX(R){const arm=MX.gl.scene;let sk=null;arm.traverse(o=>{if(o.isSkinnedMesh)sk=o;});if(!sk||!R.skin)return;
+ const g=sk.geometry,P=g.attributes.position.array;if(!g.groups.length)g.addGroup(0,g.index.count,0);
+ /* the secondary-motion and mouth weights the Veer shader reads */
+ if(SC.veer&&SC.veer.J){g.setAttribute('aSec',new W.BufferAttribute(secWeights(P,SC.veer.J,'veer'),1));g.setAttribute('aMouth',new W.BufferAttribute(mouthWeights(P,SC.veer.J,'veer'),1));}
+ sk.material=R.skin.material;sk.castShadow=sk.receiveShadow=true;sk.frustumCulled=false;
+ const spin=new W.Group();R.root.add(spin);spin.add(arm);
+ /* both skeletons at rest: Mixamo in its bind pose, the old rig in its T-pose */
+ sk.skeleton.pose();R.root.updateMatrixWorld(true);
+ const B=n=>arm.getObjectByName('mixamorig'+n);
+ const map=[['hips','Hips'],['spine','Spine2'],['neck','Head']];
+ for(const s of['l','r']){const S=s==='l'?'Left':'Right';map.push([s+'A.sh',S+'Arm'],[s+'A.el',S+'ForeArm'],[s+'A.hand',S+'Hand'],[s+'L.hp',S+'UpLeg'],[s+'L.kn',S+'Leg']);}
+ const get=k=>k.split('.').reduce((o,x)=>o&&o[x],R),set=(k,v)=>{const a=k.split('.');if(a.length===1)R[a[0]]=v;else R[a[0]][a[1]]=v;};
+ const olds=new Set(map.map(([k])=>get(k)).filter(Boolean));const m4=new W.Matrix4();
+ for(const[k,bn]of map){const G=get(k),b=B(bn);if(!G||!b)continue;const sock=new W.Group();sock.name='sock_'+k;b.add(sock);
+  if(k.endsWith('hand')){/* checked in the rig test: blade along the hand's Z, grip in the fist */sock.rotation.x=Math.PI;sock.position.set(0,.085,0);}
+  else{m4.copy(b.matrixWorld).invert().multiply(G.matrixWorld);m4.decompose(sock.position,sock.quaternion,sock.scale);}
+  for(const c of[...G.children])if(!olds.has(c))sock.add(c);set(k,sock);}
+ R.skin.parent&&R.skin.parent.remove(R.skin);R.skin=sk;R.smat=[].concat(sk.material)[0];
+ R.mx={mixer:new W.AnimationMixer(arm),act:{},cur:null,spin,arm,peak:{}};
+ /* each attack clip's impact moment = the right hand's fastest frame */
+ const M=R.mx,v=new W.Vector3(),pv=new W.Vector3();
+ for(const n of new Set(Object.values(MX_ATK))){const c=MX.clips[n];const a=M.mixer.clipAction(c);a.play();let best=0,bt=c.duration*.5;const hand=B(/kick/.test(n)?'RightFoot':'RightHand');
+  for(let t=0;t<=c.duration;t+=1/30){M.mixer.setTime(t);arm.updateMatrixWorld(true);hand.getWorldPosition(v);if(t>0){const sp=v.distanceTo(pv);if(sp>best&&t>.12&&t<c.duration-.1){best=sp;bt=t;}}pv.copy(v);}
+  M.peak[n]=bt;a.stop();}
+ M.mixer.stopAllAction();M.mixer.uncacheRoot(arm);M.act={};}
+/* play the part of a clip around its impact so the blade lands in the middle of the game's hit window */
+function mxAtkT(c,pk,k,hm){const s0=Math.max(0,pk-.5),s1=Math.min(c.duration-.03,pk+.45);return k<hm?s0+(pk-s0)*(k/hm):pk+(s1-pk)*((k-hm)/(1-hm));}
+function mxPlay(M,name,mode,t,ts,fade){const c=MX.clips[name];if(!c)return;let a=M.act[name];if(!a){a=M.act[name]=M.mixer.clipAction(c);if(mode!=='loop'){a.setLoop(W.LoopOnce,1);a.clampWhenFinished=true;}}
+ if(M.cur!==name){const o=M.act[M.cur];a.reset();a.setEffectiveTimeScale(1);a.setEffectiveWeight(1);a.play();if(o)a.crossFadeFrom(o,fade,false);M.cur=name;}
+ if(mode==='scrub'){a.paused=true;a.time=clamp(t,0,c.duration);}else{a.paused=false;a.setEffectiveTimeScale(ts);}}
+function mxHero(dt){const p=Pl,R=hero,M=R.mx,st=p.state,combat=p.combatT>0||enemies.length>0;let n=combat?'combat_idle':'ss_idle',mode='loop',t=0,ts=1,fade=.22;
+ const C=MX.clips,k01=x=>clamp(x,0,1);
+ if(st==='atk'&&p.def){n=MX_ATK[p.def.n]||'high_attack';const c=C[n],h=p.def.h||(p.def.multi?[.3,.7]:[.4,.6]);mode='scrub';fade=.07;t=mxAtkT(c,M.peak[n]??c.duration*.5,k01(p.st/p.def.d),(h[0]+h[1])/2);}
+ else if(st==='finish'){n='power_slash';mode='scrub';fade=.07;t=mxAtkT(C[n],M.peak[n]??1,k01(p.st/FINISH.d),.58);}
+ else if(st==='roll'||st==='dive'){n='roll';mode='scrub';fade=.05;t=lerp(.08,.95,k01(p.st/.55))*C.roll.duration;}
+ else if(st==='dash'&&p.dashDir){const f=fwd(p.yaw),fd=p.dashDir.x*f.x+p.dashDir.z*f.z,sd=p.dashDir.x*f.z-p.dashDir.z*f.x;fade=.06;
+  if(Math.abs(sd)>Math.abs(fd)){n=sd>0?'strafe_l':'strafe_r';ts=2.2;}else if(fd<0){n='run_back';ts=2.2;}else{n='sprint';ts=1.8;}}
+ else if(st==='block'){n='block_idle';fade=.1;}
+ else if(st==='charge'){n='power_up';mode='scrub';t=Math.min(C.power_up.duration*.55,(p.st||0)*1.2);fade=.15;}
+ else if(st==='kneel'||st==='sit'){n='kneel_idle';fade=.5;}
+ else if(st==='sleep'){n='get_up';mode='scrub';t=.05;fade=.6;}
+ else if(st==='wake'){n='get_up';mode='scrub';t=Math.min(C.get_up.duration-.05,(p.st||0)*2.2);fade=.3;}
+ else if(st==='hit'){n=p.lastHitBig?'hit_big':'hit';mode='scrub';fade=.05;t=k01(p.st/.32)*C[n].duration*.7;}
+ else if(st==='dead'){n='death';mode='scrub';fade=.12;t=Math.min(C.death.duration-.03,(p.st||0)*1.1);}
+ else if(!p.onGround&&(st==='idle'||st==='run'||st==='land')){const sp=p.speed||0;n=sp>3?'run_jump':'jump';mode='scrub';fade=.1;const c=C[n];const up=(p.vy||0)>0?clamp(1-(p.vy||0)/9.5,0,1):1;t=lerp(c.duration*.22,c.duration*.62,up);}
+ else{const sp=p.speed||0;if(sp>6.6){n='sprint';ts=clamp(sp/5.4,.8,1.5);}else if(sp>1.2){n='run';ts=clamp(sp/4.4,.75,1.5);}fade=sp>1.2?.16:.28;}
+ mxPlay(M,n,mode,t,ts,fade);M.mixer.update(dt);}
 /* hero: Veer — Kalari warrior, heavy build */
 const STATIC0=new Set(world.children);
 const hero=(()=>{const skin=new W.MeshPhysicalMaterial({color:'#9a6444',roughness:.5,normalMap:TX_.skin,normalScale:new W.Vector2(.4,.4),sheen:.6,sheenColor:new W.Color(0x8a2a10),sheenRoughness:.6,clearcoat:.08}),
@@ -1417,6 +1481,7 @@ const hero=(()=>{const skin=new W.MeshPhysicalMaterial({color:'#9a6444',roughnes
  /* the father's urumi, coiled on the belt until it is earned */
  const urumi=new W.Mesh(new W.TorusGeometry(.12,.006,4,40),new W.MeshStandardMaterial({color:0xdde4ea,metalness:1,roughness:.2}));urumi.position.set(.19,-.02,.06);urumi.rotation.set(.2,1.2,0);urumi.visible=false;R.hips.add(urumi);R.urumiCoil=urumi;
  R.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});world.add(R.root);return R;})();
+if(MX.ok)try{upgradeHeroMX(hero);}catch(e){console.warn('Mixamo upgrade failed',e);hero.mx=null;}
 
 /* ---------- the risen: dead soldiers of a forgotten army ---------- */
 const enemyMats={ash:new W.MeshStandardMaterial({color:'#3a352e',map:TX_.lava,emissive:0xff3a08,emissiveMap:TX_.lava,emissiveIntensity:.32,roughness:.95,normalMap:TX_.skin}),
@@ -1928,6 +1993,7 @@ function enemyClip(e,edt,spd){if(e.R.kind==='ghoul'&&!e.boss&&e.state==='chase'&
  if(st==='dead'&&ANIM.death&&!e.boss)return[ANIM.death,e.st*1.2,false,.2];
  return null;}
 function animPlayer(dt){const p=Pl,R=hero;R.root.position.copy(p.pos);R.root.rotation.y=p.yaw;let T,a=1-Math.exp(-dt*16);
+ if(R.mx){mxHero(dt);}else{
  const combat=p.combatT>0||enemies.length>0;
  if(p.state==='atk'){T=poseFrom(ATKP[p.def.n],p.st/p.def.d);a=1-Math.exp(-dt*34);}
  else if(p.state==='roll'){T=poseFrom(ATKP.roll,Math.min(1,p.st/.55));a=1-Math.exp(-dt*40);}
@@ -1949,7 +2015,7 @@ function animPlayer(dt){const p=Pl,R=hero;R.root.position.copy(p.pos);R.root.rot
  {const ac=heroClip(p,dt);if(ac){R.legAmp=ac[0]===ANIM.run3&&p.state!=='dash';if(p.state==='dash'&&p.dashDir){const f=fwd(p.yaw),fd=p.dashDir.x*f.x+p.dashDir.z*f.z,sd=p.dashDir.x*f.z-p.dashDir.z*f.x,k=Math.sin(Math.min(1,p.st/.32)*Math.PI)*.6+.4;R.dash={k,x:.32*fd*k,z:-.38*sd*k};}else R.dash=null;applyAnim(R,ac[0],ac[1],ac[2],ac[3],ac[4]);R.legAmp=false;R.dash=null;
   /* the plain Mixamo run/jump pump the sword arm like a sprinter; keep the blade arm in the sword-and-shield guard instead */
   if(ac[0]===ANIM.run3||ac[0]===ANIM.jump||ac[0]===ANIM.run_jump||p.state==='dash')swordCarry(R,ac[0]===ANIM.run3?(p.state==='dash'?ac[1]:(p.aRun||0))/ANIM.run3.dur*6.283:0,dt,ac[0]===ANIM.jump||ac[0]===ANIM.run_jump,p.vy||0);}else{applyPose(R,T,a);if(!p.onGround&&(p.state==='idle'||p.state==='run'))swordCarry(R,0,dt,true,p.vy||0);}}
- if(p.state==='atk'&&p.def&&p.def.spin){const k=clamp(p.st/p.def.d,0,1);R.body.rotation.y=-p.def.spin*Math.PI*2*(k*k*(3-2*k));}
+ if(p.state==='atk'&&p.def&&p.def.spin){const k=clamp(p.st/p.def.d,0,1);R.body.rotation.y=-p.def.spin*Math.PI*2*(k*k*(3-2*k));}}
  if(R.eyes){const b=(G.time%4.3)<.11||p.state==='sleep';for(const e of R.eyes)e.scale.y=b?.1:1;}
  const tr=p.state==='atk'&&(p.def.multi||p.st/p.def.d>p.def.h[0]-.15&&p.st/p.def.d<p.def.h[1]+.1)||p.state==='dive'||p.state==='finish'&&p.st>.4&&p.st<.7;urumiFx.visible=p.state==='atk'&&p.def.n==='urumi';if(urumiFx.visible){urumiFx.rotation.y-=dt*16;urumiFx.children[0].material.opacity=.55+Math.random()*.3;}heroTrail.col.set(G.kaalT>0?0xc0a8ff:0xffc870);updTrail(heroTrail,R,tr);}
 
@@ -3015,7 +3081,7 @@ lightScan();
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
 window.__A={spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
-/* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
+/* ---- Build 37: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;
  const showP=t=>{status.textContent=t;};
  /* 1. wait until every fetch / texture / model has landed and the HDR skies are built */

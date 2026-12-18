@@ -20,5 +20,9 @@ These come from `majidmanzarpour/threejs-game-skills` (MIT), `gamedev-skills/awe
 - The skills assume a TypeScript/Vite scaffold. Astra is a single `index.html`, so apply their rules (budgets, the 5-beat VFX timing, the trauma² shake, the scorecard) in place. Don't re-scaffold the game.
 - Score graphics work with `threejs-aaa-graphics-builder/references/visual-scorecard.md`.
 
-## Known weak spot: animation
-Clips in `anim/*.json` are reduced to 13 bones at 20 fps (no feet, head, hands or spine chain), on a custom rig. The real fix is a full-skeleton rig (Mixamo or Tripo auto-rig) with `AnimationMixer` and cross-fades, plus foot planting.
+## Veer's animation (Build 37)
+- Veer uses `chars/veer_rig.glb` (his own mesh, auto-rigged in Mixamo: 51 bones with fingers, feet and toes) and 30 mocap clips in `anim/mx/*.json` (52 bones, 30 fps), played through an `AnimationMixer` with cross-fades (`mxHero`, `mxPlay`).
+- The old 13-joint rig is kept as sockets on the new bones (`upgradeHeroMX`), so `R.rA.hand`, `R.spine` and `R.neck` still work for weapons, trails and VFX. The hand socket is rotated so the blade runs along the Mixamo hand's −Z.
+- Attack moves map to clips in `MX_ATK`. Each clip's impact frame is measured at load (fastest hand, or foot for kicks), and `mxAtkT` scrubs the clip so the impact lands in the move's hit window.
+- To add a clip: export it from Mixamo for the Veer_for_Mixamo character (FBX, 30 fps, without skin), convert it with the FBX → clip script (see README), drop it in `anim/mx/` and add it to `MX_CLIPS`.
+- Enemies and other characters still use the old 13-bone clips in `anim/*.json`.
