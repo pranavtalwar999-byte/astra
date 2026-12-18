@@ -1,0 +1,35 @@
+{
+  "name": "astra-desktop",
+  "productName": "Astra",
+  "version": "0.36.0",
+  "description": "Astra — The Night the Earth Woke (Mac app)",
+  "author": "Pranav Talwar",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "copy-game": "node copy-game.js",
+    "start": "npm run copy-game && electron .",
+    "build:mac": "npm run copy-game && electron-builder --mac dir --arm64 --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.pranavtalwar.astra",
+    "productName": "Astra",
+    "copyright": "© 2026 Pranav Talwar",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "package.json", "game/**/*"],
+    "asar": false,
+    "mac": {
+      "category": "public.app-category.action-games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true
+    }
+  }
+}

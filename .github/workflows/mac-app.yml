@@ -1,0 +1,74 @@
+# Builds Astra as a Mac app (.dmg) on GitHub's Mac computers and publishes it on the Releases page.
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+# Download link that always points to the newest build:
+#   https://github.com/pranavtalwar999-byte/astra/releases/latest
+name: Mac app (.dmg)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Electron and the app builder
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Package Astra.app (Apple Silicon + Intel)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:mac
+
+      - name: Sign (ad-hoc) and make the .dmg files
+        working-directory: desktop
+        run: |
+          set -e
+          mkdir -p out
+          make_dmg () {
+            APP="$1"; NAME="$2"
+            codesign --force --deep --sign - "$APP"
+            STAGE="$(mktemp -d)"
+            cp -R "$APP" "$STAGE/"
+            ln -s /Applications "$STAGE/Applications"
+            hdiutil create -volname "Astra" -srcfolder "$STAGE" -ov -format UDZO "out/$NAME"
+          }
+          make_dmg "dist/mac-arm64/Astra.app" "Astra-AppleSilicon.dmg"
+          make_dmg "dist/mac/Astra.app"       "Astra-Intel.dmg"
+          ls -lh out
+
+      - name: Publish on the Releases page
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-build-${{ github.run_number }}
+          name: Astra for Mac — build ${{ github.run_number }}
+          make_latest: true
+          body: |
+            **Download:** `Astra-AppleSilicon.dmg` for M1–M5 Macs, `Astra-Intel.dmg` for older Intel Macs.
+
+            Open the .dmg and drag **Astra** into **Applications**.
+            First launch: the app isn't from the App Store, so macOS asks before opening it. Right-click Astra → **Open** → **Open**.
+            If macOS says it "can't be opened", go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+            Built from commit ${{ github.sha }}.
+          files: |
+            desktop/out/Astra-AppleSilicon.dmg
+            desktop/out/Astra-Intel.dmg
