@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 38</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 39</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -416,7 +416,7 @@ void main(){vec2 d=vUv-.5;float ca=.0006*(1.+kaal*4.);vec3 c;c.r=texture2D(tDiff
 float l=dot(c,vec3(.299,.587,.114));
 vec3 sh=mix(vec3(.92,1.0,1.08),vec3(.88,1.0,1.05),doom);vec3 hi=mix(vec3(1.08,1.0,.88),vec3(1.1,.98,.84),doom);
 c*=mix(sh,hi,smoothstep(.15,.75,l));
-float mx=max(c.r,max(c.g,c.b)),sat=(mx-min(c.r,min(c.g,c.b)))/(mx+1e-4);float keep=smoothstep(.55,.95,mx)*smoothstep(.45,.8,sat);c=mix(vec3(l),c,mix(.72,1.12,keep)-doom*.05);c=(c-.5)*1.12+.5;c=mix(c,c*vec3(.96,.98,1.04),smoothstep(.5,.0,l)*.6);
+float mx=max(c.r,max(c.g,c.b)),sat=(mx-min(c.r,min(c.g,c.b)))/(mx+1e-4);float keep=smoothstep(.55,.95,mx)*smoothstep(.45,.8,sat);c=mix(vec3(l),c,mix(mix(1.,.74,smoothstep(.45,.9,doom)),1.12,keep)-doom*.05);c=(c-.5)*1.12+.5;c=mix(c,c*vec3(.96,.98,1.04),smoothstep(.5,.0,l)*.6);
 c=mix(c,vec3(l)*vec3(.78,.72,1.15),kaal*.6);
 c*=1.-vig*smoothstep(.35,.95,length(d*vec2(res.x/res.y,1.)))*.55;
 c+=(h(vUv*res+t*60.)-.5)*.03*grain;
@@ -512,14 +512,14 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
 void main(){float h=vP.y;if(h<-.03)discard;vec2 q=vP.xz/(max(h,0.)+.16)*1.15;float sp=mix(.005,.028,doom);
 float c1=fbm(q*.75+vec2(t*sp,t*sp*.35));float c2=fbm(q*2.4-vec2(t*sp*1.7,t*sp*.2));float c3=n2(q*6.+vec2(t*sp*3.,0.));
-float cov=mix(.6,.16,smoothstep(0.,.85,doom));float dens=c1*.68+c2*.36+c3*.08;float cl=smoothstep(cov,cov+.24,dens);
+float cov=mix(.68,.16,smoothstep(.42,.9,doom));float dens=c1*.68+c2*.36+c3*.08;float cl=smoothstep(cov,cov+.24,dens);
 cl*=smoothstep(-.01,.07,h);
 float s=max(dot(vP,sunDir),0.);float sf=1.-smoothstep(.06,.4,sunDir.y);
 float thick=clamp((dens-cov)*2.2,0.,1.);
 vec3 day=mix(vec3(1.25,1.22,1.18),vec3(.5,.54,.62),thick)*(.82+.55*pow(s,5.));
 day=mix(day,day*vec3(1.3,.82,.58),sf*.75)+vec3(1.4,.62,.26)*pow(s,8.)*sf*(1.-thick*.6);
 vec3 storm=mix(vec3(.026,.04,.05),vec3(.075,.1,.112),c2*c2)+vec3(.5,.2,.07)*pow(1.-clamp(h,0.,1.),7.)*uFire*.45;
-vec3 col=mix(day,storm,smoothstep(.25,.85,doom));
+vec3 col=mix(day,storm,smoothstep(.45,.88,doom));
 col+=vec3(.75,.85,1.15)*uFlash*(.25+cl*1.1)*(.4+.9*n2(q*.35+vec2(t*.3)));
 float a=cl*mix(.9,1.,doom);a=max(a,smoothstep(.4,.9,doom)*.94*smoothstep(-.03,.16,h));
 gl_FragColor=vec4(col,a);}`});
@@ -2258,15 +2258,15 @@ $('#skip').onclick=skipCine;
 const V=(x,y,z)=>new W.Vector3(x,y,z);
 function camLerp(a,b,la,lb,k){cam.position.lerpVectors(a,b,k);if(scene===world){const gy=groundAt(cam.position.x,cam.position.z)+.45;if(cam.position.y<gy)cam.position.y=gy;}tv.lerpVectors(la,lb,k);cam.lookAt(tv);const d=cam.position.distanceTo(tv);bokeh.uniforms.focus.value=d;G.fovT=d<3.2?34:d<7?38:d<20?42:46;}
 function setDoom(v){G.doom=v;skyU.doom.value=v;grade.uniforms.doom.value=v;const C3=(a,b,c,k)=>k<.5?new W.Color(a).lerp(new W.Color(b),k*2):new W.Color(b).lerp(new W.Color(c),(k-.5)*2);
- setSunEl(lerp(.42,.045,smoothstep(0,.62,v)));const su=skyMesh.material.uniforms;su.sunPosition.value.copy(sunDir).multiplyScalar(100);su.turbidity.value=lerp(2.6,10,v);su.rayleigh.value=lerp(1.25,3.2,v);
- sun.intensity=v<.5?lerp(4.2,2.8,v*2):lerp(2.8,1.7,(v-.5)*2);sun.color.copy(C3(0xfff0dc,0xff9a5a,0xa898b0,v));
- hemi.color.copy(C3(0xa8c8ff,0xd8a080,0x5e5a66,v));hemi.groundColor.copy(C3(0x6a5236,0x4a3020,0x40261a,v));hemi.intensity=v<.5?lerp(.55,.6,v*2):lerp(.6,.9,(v-.5)*2);
- world.fog.color.copy(C3(0x93a6ba,0xa87458,0x2a2226,v));world.fog.density=v<.5?lerp(.0015,.003,v*2):lerp(.003,.0052,(v-.5)*2);
- mistMat.color.copy(C3(0xe8e4dc,0xffb890,0x3a2c2a,v));mistMat.opacity=lerp(.05,.26,v);
+ setSunEl(lerp(.42,.045,smoothstep(0,.62,v)));const su=skyMesh.material.uniforms;su.sunPosition.value.copy(sunDir).multiplyScalar(100);su.turbidity.value=v<.5?lerp(2.2,3.6,v*2):lerp(3.6,10,(v-.5)*2);su.rayleigh.value=v<.5?lerp(1.1,1.7,v*2):lerp(1.7,3.2,(v-.5)*2);su.mieCoefficient&&(su.mieCoefficient.value=v<.5?.004:lerp(.004,.012,(v-.5)*2));
+ sun.intensity=v<.5?lerp(4.6,3.9,v*2):lerp(3.9,1.7,(v-.5)*2);sun.color.copy(C3(0xfff2e2,0xffb070,0xa898b0,v));
+ hemi.color.copy(C3(0xa8c8ff,0x9fb4dc,0x5e5a66,v));hemi.groundColor.copy(C3(0x6a5236,0x5a3c24,0x40261a,v));hemi.intensity=v<.5?lerp(.6,.66,v*2):lerp(.66,.9,(v-.5)*2);
+ world.fog.color.copy(C3(0xa9bccf,0xd2a47c,0x2a2226,v));world.fog.density=v<.5?lerp(.0009,.0016,v*2):lerp(.0016,.0052,(v-.5)*2);
+ mistMat.color.copy(C3(0xe8e4dc,0xffb890,0x3a2c2a,v));mistMat.opacity=v<.5?lerp(.02,.06,v*2):lerp(.06,.26,(v-.5)*2);
  world.environment=v<.3?envCalm:v<.72?envDusk:envDoom;skyU.uFire.value=smoothstep(.55,1,v);
  if(!forestOn){world.background=null;skyMesh.visible=true;sky.visible=true;moon.visible=moonCore.visible=false;}
  rimL.color.set(v>.5?0x9ab8ff:0xffe0c0);
- R.toneMappingExposure=v<.5?lerp(.5,.72,v*2):lerp(.72,1.3,(v-.5)*2);crackMat.opacity=v*.55;monsoon(smoothstep(.5,.95,v));if(window.MTN)MTN.forEach(m=>m.material.userData.U&&(m.material.userData.U.uStorm.value=v));}
+ R.toneMappingExposure=v<.5?lerp(.82,.92,v*2):lerp(.92,1.3,(v-.5)*2);crackMat.opacity=v*.55;monsoon(smoothstep(.5,.95,v));if(window.MTN)MTN.forEach(m=>m.material.userData.U&&(m.material.userData.U.uStorm.value=v));}
 
 const opening=[
  {d:7,txt:'Before the first age, before the first word was spoken… there was only the lotus, and the light within it.',enter(){scene=cosmos;fadeEl.style.opacity=0;C.orbs.forEach(o=>{o.free=false;o.r=0;o.o.visible=false;});},upd(t,k){camLerp(V(0,30,60),V(0,10,28),V(0,0,0),V(0,2,0),k);}},
@@ -2293,23 +2293,23 @@ const opening=[
    if(t>3.7&&OPN.risen===1){OPN.risen=2;const out=[[-4,40],[18,8],[6,46],[-20,-6],[-2,-30]];VILS.forEach((v,i)=>{v.state=i===3?'cower':'flee';v.flee=V(out[i][0],0,out[i][1]);if(i===2)v.escape=true;});}
    camLerp(V(6.5,1.5,23),V(5,2,18.5),V(-1,1.5,6),V(0,1.2,7),k);}},
  {d:6.8,txt:'They clawed their way up from a war Agnipura had buried and forgotten — and they still remembered how to kill.',vid:'op10b',enter(){if(!OPN.sol){OPN.sol=[];}OPN.sol.forEach((e,i)=>{e.cineT=VILS[[1,4,0,3][i]];});},
-  upd(t,k){setDoom(lerp(.3,.5,k));const v=VILS[1];const p=v.R.root.visible?v.pos:V(0,0,6);camLerp(V(p.x+5,p.y+2.2,p.z+5),V(-2,2.6,18),V(p.x,p.y+1.1,p.z),V(0,1,5),ease(k));}},
+  upd(t,k){setDoom(lerp(.3,.34,k));const v=VILS[1];const p=v.R.root.visible?v.pos:V(0,0,6);camLerp(V(p.x+5,p.y+2.2,p.z+5),V(-2,2.6,18),V(p.x,p.y+1.1,p.z),V(0,1,5),ease(k));}},
  {d:3.6,txt:'“Veer… Veer! Get up! They are coming out of the ground!”',who:'amma',vid:'op11',enter(){Pl.pos.set(0,terrain(0,27),27);Pl.yaw=Math.PI;Pl.state='kneel';ammaStand(1.1,28.2,-2.4);amma.root.visible=true;ammaMode='run';},
-  upd(t,k){setDoom(lerp(.5,.6,k));ammaMode=t<1?'run':'idle';const p=Pl.pos;camLerp(V(p.x+2.6,p.y+1.1,p.z+1.6),V(p.x+2.2,p.y+1.2,p.z+1.2),V(p.x,p.y+1,p.z),V(p.x+.6,p.y+1.2,p.z+.8),k);}},
+  upd(t,k){setDoom(lerp(.34,.36,k));ammaMode=t<1?'run':'idle';const p=Pl.pos;camLerp(V(p.x+2.6,p.y+1.1,p.z+1.6),V(p.x+2.2,p.y+1.2,p.z+1.2),V(p.x,p.y+1,p.z),V(p.x+.6,p.y+1.2,p.z+.8),k);}},
  {d:4.6,txt:'“Stay behind me, Amma. Stay behind me!”',who:'veer',vid:'op11b',enter(){Pl.state='idle';Pl.yaw=Math.PI;},
-  upd(t,k){setDoom(lerp(.6,.8,k));if(t>.6){Pl.ph=(Pl.ph||0);const tz=lerp(27,17,ease(clamp((t-.6)/3.6,0,1)));Pl.vel.set(0,0,-6);Pl.pos.z=tz;Pl.pos.y=terrain(0,tz);Pl.state='run';Pl.speed=6.5;}if(t>3.8){Pl.state='idle';Pl.speed=0;}
+  upd(t,k){setDoom(lerp(.36,.38,k));if(t>.6){Pl.ph=(Pl.ph||0);const tz=lerp(27,17,ease(clamp((t-.6)/3.6,0,1)));Pl.vel.set(0,0,-6);Pl.pos.z=tz;Pl.pos.y=terrain(0,tz);Pl.state='run';Pl.speed=6.5;}if(t>3.8){Pl.state='idle';Pl.speed=0;}
    if(t>2.2&&!OPN.l1){OPN.l1=1;lightning(-160,-120,{gy:40,r:.6});}
    const p=Pl.pos;camLerp(V(p.x-1.2,p.y+1.0,p.z+3.4),V(p.x-1.4,p.y+1.3,p.z+3.6),V(p.x,p.y+1.4,p.z-6),V(p.x,p.y+1.6,p.z-8),k);}},
  {d:6,txt:'And the clear sky broke.',vid:'op11c',enter(){Pl.state='idle';OPN.st=0;},
   upd(t,k){const h=VIL.strike,hp=V(h.x,terrain(h.x,h.z),h.z);if(t>1.1&&!OPN.st){OPN.st=1;lightning(hp.x,hp.z,{gy:hp.y+5,big:1,r:.55});quake(1.2);startHouseFire(h);}
-   setDoom(lerp(.8,1,smoothstep(.15,.45,k)));const p=Pl.pos;camLerp(V(p.x-4,p.y+1.6,p.z+5),V(p.x-3,p.y+2.2,p.z+6.5),V(hp.x,hp.y+3.2,hp.z),V(hp.x-1,hp.y+3,hp.z),k);if(k>.9)fadeEl.style.opacity=1;}}];
+   setDoom(lerp(.38,.4,smoothstep(.15,.45,k)));const p=Pl.pos;camLerp(V(p.x-4,p.y+1.6,p.z+5),V(p.x-3,p.y+2.2,p.z+6.5),V(hp.x,hp.y+3.2,hp.z),V(hp.x-1,hp.y+3,hp.z),k);if(k>.9)fadeEl.style.opacity=1;}}];
 const OPN={};
 function startHouseFire(h){if(h.fire)return;h.fire=true;const wx=V(0,0,0),g=h.g;const pts=[[0,4.2,.35,1.6],[-1.6,3.6,.6,1.1],[1.7,3.7,-.4,1.2],[0,1.6,2.6,.7],[-2,2,-1,.9]];
  h.fires=pts.map(([lx,ly,lz,s],i)=>{const p=V(lx,ly,lz);g.localToWorld(p);return makeFire(p.x,p.y,p.z,{s,r:s*.8,amt:i?0:.4,light:i<2,dist:22});});h.burnT=0;VIL.burning=h;}
 function updHouseFire(dt){const h=VIL.burning;if(!h)return;h.burnT+=dt;const k=clamp(h.burnT/14,0,1);h.fires.forEach((f,i)=>{f.amt=clamp((h.burnT-i*1.6)/5,0,1)*(i?1:1);});
  for(const m of h.mats)if(m.userData.U){m.userData.U.uBurn.value=k*.85;m.userData.U.uEmb.value=k;}}
 
-function beginGameplay(){scene=world;fadeEl.style.opacity=0;hero.root.visible=true;setDoom(1);G.cineSpawned=false;clearEnemies();if(!VILS.length)setupVillagers();villagersDead();if(VIL.strike){startHouseFire(VIL.strike);VIL.strike.burnT=Math.max(VIL.strike.burnT,14);}Pl.hp=Pl.max;Pl.state='idle';Pl.pos.set(0,terrain(0,22),22);camYawT=camYaw=Pl.yaw=Math.PI;
+function beginGameplay(){scene=world;fadeEl.style.opacity=0;hero.root.visible=true;setDoom(.4);G.cineSpawned=false;clearEnemies();if(!VILS.length)setupVillagers();villagersDead();if(VIL.strike){startHouseFire(VIL.strike);VIL.strike.burnT=Math.max(VIL.strike.burnT,14);}Pl.hp=Pl.max;Pl.state='idle';Pl.pos.set(0,terrain(0,22),22);camYawT=camYaw=Pl.yaw=Math.PI;
  G.mode='play';G.aiOn=true;$('#hud').hidden=false;startWave(0);Pl.combatT=5;ammaStand(6,14,-2.4);amma.root.visible=true;ammaMode='idle';}
 
 const fragCine=[
@@ -2379,7 +2379,7 @@ function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.
  if(G.hitstop>0){G.hitstop-=dt;dt*=.05;}
  if(G.mode==='play'){ctlFrame(dt);}else{updPlayer(dt,false);}
  animPlayer(dt);
- if(scene===world){updEnemies(dt);tauntTick();updGhosts(dt);updOrbs(dt);updParts(dt);updRings(dt);updDmg(dt);ambient(dt);}
+ if(scene===world){moodTick(dt);updEnemies(dt);tauntTick();updGhosts(dt);updOrbs(dt);updParts(dt);updRings(dt);updDmg(dt);ambient(dt);}
  else updCosmos(dt,G.time);
  if(cine){if(G.cineFreeze!=null)cine.t=cine.shots[cine.i].d*G.cineFreeze;else cine.t+=dt;const s=cine.shots[cine.i];if(s){s.upd&&s.upd(cine.t,Math.min(1,cine.t/s.d));if(G.cineIn&&cine){const ci=G.cineIn;ci.t+=dt;const w=Math.min(1,ci.t/CAMERA_CONFIG.feel.cineBlend),e=w*w*(3-2*w);const f=new W.Vector3();cam.getWorldDirection(f);const lk=cam.position.clone().addScaledVector(f,10);cam.position.lerpVectors(ci.pos,cam.position,e);cam.lookAt(lk.lerp(ci.look,1-e));if(w>=1)G.cineIn=null;}if(G.cineFreeze==null&&cine&&cine.t>=s.d&&(!VO.busy||cine.t>s.d+10))nextShot();}}
  else if(G.mode==='play'||G.mode==='dead')followCam(dt);
@@ -2651,6 +2651,8 @@ HDR.ready=(async()=>{try{
  if(!forestOn)setDoom(G.doom||0);
  if(forestOn)setForest(true);}catch(e){console.warn('HDR sky failed',e);}})();
 let forestOn=false;
+/* Build 39: sunset in Agnipura, night falls across the bridge, Kaal Mandir under the burning sky */
+function moodTick(dt){if(G.mode!=='play'||G.chapter>=1||forestOn||scene!==world)return;const tgt=lerp(.4,.95,smoothstep(-46,-150,Pl.pos.z));const nv=lerp(G.doom,tgt,1-Math.exp(-dt*1.2));if(Math.abs(nv-G.doom)>.003)setDoom(nv);}
 function zoneCheck(){if(G.mode!=='play'||G.chapter<1)return;const z=Pl.pos.z;
  if(forestOn&&z>-598){G.doom=.7;setForest(false);setDoom(.7);banner('The old road','Agnipura lies behind the pass');}
  else if(!forestOn&&z<-606){G.doom=0;setDoom(0);setForest(true);}}
@@ -3084,7 +3086,7 @@ lightScan();
  box(16,TH+3,4.8,mSand2,0,TB+TH/2-1.5,-47.4);box(16.4,.3,5.1,mSand,0,TB+TH-.12,-47.4);for(const sx of[-1,1])addBox(sx*8.2,-47.4,.5,4.8);}
 {const skip=new Set([frag,sky,skyMesh,forestG,...mists]);const a=mergeStatic([...STATIC0].filter(o=>world.children.includes(o)),world,skip);const b=mergeStatic([forestG],forestG,new Set());console.log('merged',a,b);}
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
-window.__A={groundAt,MX,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
+window.__A={groundAt,MX,setDoom,clearEnemies,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
 /* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;
