@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 41</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 42</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -1472,11 +1472,17 @@ function mxHero(dt){const p=Pl,R=hero,M=R.mx,st=p.state,combat=p.combatT>0||enem
  else if(!p.onGround&&(st==='idle'||st==='run'||st==='land')){const sp=p.speed||0;n=sp>3?'run_jump':'jump';mode='scrub';fade=.1;const c=C[n];const up=(p.vy||0)>0?clamp(1-(p.vy||0)/9.5,0,1):1;t=lerp(c.duration*.22,c.duration*.62,up);}
  else{const sp=p.speed||0;/* measured stance-foot speeds: sprint clip 4.58 m/s, so the feet stick to the ground */if(sp>1.0){n='sprint';ts=clamp(sp/4.58,.55,1.35);}fade=sp>1.0?.18:.3;}
  mxPlay(M,n,mode,t,ts,fade);M.mixer.update(dt);mxFeet(M,dt,p);}
-function mxFeet(M,dt,p){if(!M.feet){const B=n=>M.arm.getObjectByName('mixamorig'+n);M.feet=[[B('LeftToeBase'),.0],[B('RightToeBase'),.0],[B('LeftFoot'),.085],[B('RightFoot'),.085]].filter(f=>f[0]);M.lift=0;M.v=new W.Vector3();}
- let want=0;if(p.onGround&&p.state!=='dead'&&p.state!=='sleep'){M.spin.position.y=0;M.arm.updateMatrixWorld(true);let need=-9;
-  for(const[b,h]of M.feet){b.getWorldPosition(M.v);need=Math.max(need,groundAt(M.v.x,M.v.z)+h-M.v.y);}
-  want=clamp(need,-.3,.45);}
- M.lift=lerp(M.lift,want,1-Math.exp(-dt*(want>M.lift?30:8)));M.spin.position.y=M.lift;}
+function mxFeet(M,dt,p){/* Build 42: plant the real soles of the mesh (the ankle bones sit ~0.3 m above them and this rig has no toe bones) */
+ if(!M.soles){M.v=new W.Vector3();M.lift=.2;M.base=null;let sk=null;M.arm.parent.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o;});M.sk=sk;M.soles=[[],[]];
+  if(sk){const pa=sk.geometry.attributes.position;let mn=1e9;for(let i=0;i<pa.count;i++)mn=Math.min(mn,pa.getY(i));const L=[[],[]];
+   for(let i=0;i<pa.count;i++)if(pa.getY(i)<mn+.07)L[pa.getX(i)<0?0:1].push(i);
+   for(let f=0;f<2;f++){const a=L[f],st=Math.max(1,Math.floor(a.length/64));for(let k=0;k<a.length;k+=st)M.soles[f].push(a[k]);}}}
+ const sk=M.sk;if(!sk||!M.soles[0].length)return;
+ let want=p.state==='dead'||p.state==='sleep'?M.lift:M.lift;if(p.onGround&&p.state!=='dead'&&p.state!=='sleep'){M.spin.position.y=0;M.spin.parent.updateWorldMatrix(true,false);M.spin.updateMatrixWorld(true);/* parents first, then the full update so the skin's bind inverse is fresh too */
+  const pa=sk.geometry.attributes.position;let need=-9;
+  for(const S of M.soles)for(const i of S){M.v.fromBufferAttribute(pa,i);sk.applyBoneTransform(i,M.v);M.v.applyMatrix4(sk.matrixWorld);need=Math.max(need,groundAt(M.v.x,M.v.z)+.008-M.v.y);}
+  want=clamp(need,0,.6);}
+ M.lift=lerp(M.lift,want,1-Math.exp(-dt*(want>M.lift?30:3)));M.spin.position.y=M.lift;}/* rise fast so no foot sinks; sink slowly so the stride's flight phase doesn't bob the body */
 /* hero: Veer — Kalari warrior, heavy build */
 const STATIC0=new Set(world.children);
 const hero=(()=>{const skin=new W.MeshPhysicalMaterial({color:'#9a6444',roughness:.5,normalMap:TX_.skin,normalScale:new W.Vector2(.4,.4),sheen:.6,sheenColor:new W.Color(0x8a2a10),sheenRoughness:.6,clearcoat:.08}),
@@ -3143,7 +3149,7 @@ lightScan();
  box(16,TH+3,4.8,mSand2,0,TB+TH/2-1.5,-47.4);box(16.4,.3,5.1,mSand,0,TB+TH-.12,-47.4);for(const sx of[-1,1])addBox(sx*8.2,-47.4,.5,4.8);}
 {const skip=new Set([frag,sky,skyMesh,forestG,...mists]);const a=mergeStatic([...STATIC0].filter(o=>world.children.includes(o)),world,skip);const b=mergeStatic([forestG],forestG,new Set());console.log('merged',a,b);}
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
-window.__A={groundAt,getTPC,PROPS,MX,setDoom,clearEnemies,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
+window.__A={groundAt,getTPC,PROPS,THREE:W,MX,setDoom,clearEnemies,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
 /* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;

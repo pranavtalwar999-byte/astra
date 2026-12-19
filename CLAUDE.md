@@ -26,7 +26,8 @@ These come from `majidmanzarpour/threejs-game-skills` (MIT), `gamedev-skills/awe
 - Attack moves map to clips in `MX_ATK`. Each clip's impact frame is measured at load (fastest hand, or foot for kicks), and `mxAtkT` scrubs the clip so the impact lands in the move's hit window.
 - To add a clip: export it from Mixamo for the Veer_for_Mixamo character (FBX, 30 fps, without skin), convert it with the FBX → clip script (see README), drop it in `anim/mx/` and add it to `MX_CLIPS`.
 - Running uses the `sprint` clip. Its playback speed = Veer's speed / 4.58 m/s, the clip's measured stance-foot speed, so the feet don't skate. Top run speed is 5.6 m/s to match the mocap stride.
-- `mxFeet` keeps both feet on `groundAt()` every frame by lifting or lowering the body (clamped to −0.30…+0.45 m).
+- `mxFeet` (Build 42) plants the mesh's real soles, not bones: about 65 sole vertices per foot are skinned each frame (`applyBoneTransform`) and the body is lifted so the lowest one sits on `groundAt()` (0…0.6 m, rises fast, sinks slowly). The ankle bones sit ~0.3 m above the soles and this rig has no toe bones, so never plant by bones. Before measuring, update the parents and then call `spin.updateMatrixWorld(true)`, or a stale lift and a stale skin bind-inverse leak into the result.
+- To verify feet, measure skinned sole vertices against `groundAt()` (see `tools/feetmesh` approach), not bone positions.
 - Enemies and other characters still use the old 13-bone clips in `anim/*.json`.
 
 ## Village materials and props (Build 40)
