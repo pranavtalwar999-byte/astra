@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 37</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 38</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -1413,8 +1413,13 @@ function mxHero(dt){const p=Pl,R=hero,M=R.mx,st=p.state,combat=p.combatT>0||enem
  else if(st==='hit'){n=p.lastHitBig?'hit_big':'hit';mode='scrub';fade=.05;t=k01(p.st/.32)*C[n].duration*.7;}
  else if(st==='dead'){n='death';mode='scrub';fade=.12;t=Math.min(C.death.duration-.03,(p.st||0)*1.1);}
  else if(!p.onGround&&(st==='idle'||st==='run'||st==='land')){const sp=p.speed||0;n=sp>3?'run_jump':'jump';mode='scrub';fade=.1;const c=C[n];const up=(p.vy||0)>0?clamp(1-(p.vy||0)/9.5,0,1):1;t=lerp(c.duration*.22,c.duration*.62,up);}
- else{const sp=p.speed||0;if(sp>6.6){n='sprint';ts=clamp(sp/5.4,.8,1.5);}else if(sp>1.2){n='run';ts=clamp(sp/4.4,.75,1.5);}fade=sp>1.2?.16:.28;}
- mxPlay(M,n,mode,t,ts,fade);M.mixer.update(dt);}
+ else{const sp=p.speed||0;/* measured stance-foot speeds: sprint clip 4.58 m/s, so the feet stick to the ground */if(sp>1.0){n='sprint';ts=clamp(sp/4.58,.55,1.35);}fade=sp>1.0?.18:.3;}
+ mxPlay(M,n,mode,t,ts,fade);M.mixer.update(dt);mxFeet(M,dt,p);}
+function mxFeet(M,dt,p){if(!M.feet){const B=n=>M.arm.getObjectByName('mixamorig'+n);M.feet=[[B('LeftToeBase'),.0],[B('RightToeBase'),.0],[B('LeftFoot'),.085],[B('RightFoot'),.085]].filter(f=>f[0]);M.lift=0;M.v=new W.Vector3();}
+ let want=0;if(p.onGround&&p.state!=='dead'&&p.state!=='sleep'){M.spin.position.y=0;M.arm.updateMatrixWorld(true);let need=-9;
+  for(const[b,h]of M.feet){b.getWorldPosition(M.v);need=Math.max(need,groundAt(M.v.x,M.v.z)+h-M.v.y);}
+  want=clamp(need,-.3,.45);}
+ M.lift=lerp(M.lift,want,1-Math.exp(-dt*(want>M.lift?30:8)));M.spin.position.y=M.lift;}
 /* hero: Veer — Kalari warrior, heavy build */
 const STATIC0=new Set(world.children);
 const hero=(()=>{const skin=new W.MeshPhysicalMaterial({color:'#9a6444',roughness:.5,normalMap:TX_.skin,normalScale:new W.Vector2(.4,.4),sheen:.6,sheenColor:new W.Color(0x8a2a10),sheenRoughness:.6,clearcoat:.08}),
@@ -1877,7 +1882,7 @@ function _updPlayer(dt,ctl){const p=Pl;p.st+=dt;p.iframe=Math.max(0,p.iframe-dt)
    else if(hvyP&&p.onGround&&has('chakra')&&(p.speed||0)>5){startAtk(WHIRL);getTPC().fovKick(CAMERA_CONFIG.feel.fovKick);}
    else if(hvyP&&p.onGround){startAtk(HEAVY);getTPC().fovKick(CAMERA_CONFIG.feel.fovKick);}
    else if(kickP&&p.onGround){startAtk(KICK);}
-   else{const want=mv.clone().multiplyScalar(mlen*7.2);p.vel.lerp(want,1-Math.exp(-dt*(mlen>.05?7.5:10)));p.moveV=true;p.state=p.vel.length()>.4?'run':'idle';
+   else{const want=mv.clone().multiplyScalar(mlen*5.6);p.vel.lerp(want,1-Math.exp(-dt*(mlen>.05?7.5:10)));p.moveV=true;p.state=p.vel.length()>.4?'run':'idle';
     if(mlen>.1){const ty=Math.atan2(mv.x,mv.z);const st=angDiff(ty,p.yaw)*Math.min(1,dt*9);p.turnRate=lerp(p.turnRate||0,st/Math.max(dt,1e-3),Math.min(1,dt*8));p.yaw+=st;}else p.turnRate=lerp(p.turnRate||0,0,Math.min(1,dt*8));}}
   else speed=mlen*1.5;}
  else if(p.state==='atk'){const d=p.def,t=p.st/d.d;
@@ -3079,7 +3084,7 @@ lightScan();
  box(16,TH+3,4.8,mSand2,0,TB+TH/2-1.5,-47.4);box(16.4,.3,5.1,mSand,0,TB+TH-.12,-47.4);for(const sx of[-1,1])addBox(sx*8.2,-47.4,.5,4.8);}
 {const skip=new Set([frag,sky,skyMesh,forestG,...mists]);const a=mergeStatic([...STATIC0].filter(o=>world.children.includes(o)),world,skip);const b=mergeStatic([forestG],forestG,new Set());console.log('merged',a,b);}
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
-window.__A={spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
+window.__A={groundAt,MX,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
 /* ---- Build 37: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;

@@ -25,4 +25,6 @@ These come from `majidmanzarpour/threejs-game-skills` (MIT), `gamedev-skills/awe
 - The old 13-joint rig is kept as sockets on the new bones (`upgradeHeroMX`), so `R.rA.hand`, `R.spine` and `R.neck` still work for weapons, trails and VFX. The hand socket is rotated so the blade runs along the Mixamo hand's −Z.
 - Attack moves map to clips in `MX_ATK`. Each clip's impact frame is measured at load (fastest hand, or foot for kicks), and `mxAtkT` scrubs the clip so the impact lands in the move's hit window.
 - To add a clip: export it from Mixamo for the Veer_for_Mixamo character (FBX, 30 fps, without skin), convert it with the FBX → clip script (see README), drop it in `anim/mx/` and add it to `MX_CLIPS`.
+- Running uses the `sprint` clip. Its playback speed = Veer's speed / 4.58 m/s, the clip's measured stance-foot speed, so the feet don't skate. Top run speed is 5.6 m/s to match the mocap stride.
+- `mxFeet` keeps both feet on `groundAt()` every frame by lifting or lowering the body (clamped to −0.30…+0.45 m).
 - Enemies and other characters still use the old 13-bone clips in `anim/*.json`.
