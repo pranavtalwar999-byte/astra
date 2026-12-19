@@ -28,3 +28,7 @@ These come from `majidmanzarpour/threejs-game-skills` (MIT), `gamedev-skills/awe
 - Running uses the `sprint` clip. Its playback speed = Veer's speed / 4.58 m/s, the clip's measured stance-foot speed, so the feet don't skate. Top run speed is 5.6 m/s to match the mocap stride.
 - `mxFeet` keeps both feet on `groundAt()` every frame by lifting or lowering the body (clamped to −0.30…+0.45 m).
 - Enemies and other characters still use the old 13-bone clips in `anim/*.json`.
+
+## Village materials and props (Build 40)
+- Walls, roof tiles, thatch, village earth, wood, the red wall band and temple sandstone use Poly Haven CC0 maps in `tex/pbr/` (`clay_plaster`, `clay_roof_tiles_02`, `thatch_roof_angled`, `red_mud_stones`, `weathered_brown_planks`, `red_plaster_weathered`, `granite_wall`). Each albedo was resized to 1024 and its brightness matched to the map it replaced, so the existing material tints still work.
+- Props are Poly Haven CC0 models in `models/ph/*.glb`, decimated and with 256–512 px textures (gltf-transform). They are placed in the block after the `hut(...)` calls and drawn as one `InstancedMesh` per prop part. `PROPS.ready` is awaited before the warm-up, so add new props to that block, not at runtime.

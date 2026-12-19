@@ -18,3 +18,6 @@ Astra is a static site on Vercel, so "the backend" is the delivery layer. It is 
 - **Caching.** `vercel.json` caches assets for a day (stale-while-revalidate for a week). `sw.js` keeps every game file on the player's device after the first visit.
 - **When you ship a build, bump `VERSION` in `sw.js`** (e.g. `astra-b37`) so players get the new files.
 - The HUD only writes to the page when a value changes.
+
+## Asset credits
+Village textures (`tex/pbr/`) and props (`models/ph/`) are from [Poly Haven](https://polyhaven.com), CC0.

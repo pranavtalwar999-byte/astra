@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 39</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 40</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -426,8 +426,10 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 const TL=new W.TextureLoader();let texPending=0;
 function T(file,rep=1,srgb=true){texPending++;const t=TL.load('tex/'+file,()=>{texPending--;},undefined,()=>{texPending--;});t.wrapS=t.wrapT=W.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;if(srgb)t.colorSpace=W.SRGBColorSpace;return t;}
 const TX_={plaster:T('plaster.jpg'),plasterN:T('plaster_n.jpg',1,false),roof:T('roof.jpg'),roofN:T('roof_n.jpg',1,false),stone:T('stone.jpg'),stoneN:T('stone_n.jpg',1,false),
- ground:T('ground.jpg',90),groundN:T('ground_n.jpg',90,false),wood:T('wood.jpg'),cloth:T('cloth_n.jpg',6,false),skin:T('skin_n.jpg',3,false),lava:T('lavatile.jpg',2),grass:T('grasslight-big.jpg',40),grassN:T('grasslight-big-nm.jpg',40,false)};
-Object.assign(TX_,{clay:T('pbr/patterned_clay_plaster_a.jpg'),clayN:T('pbr/patterned_clay_plaster_n.jpg',1,false),clayR:T('pbr/patterned_clay_plaster_r.jpg',1,false),
+ ground:T('ground.jpg',90),groundN:T('ground_n.jpg',90,false),wood:T('pbr/weathered_brown_planks_a.jpg'),woodN:T('pbr/weathered_brown_planks_n.jpg',1,false),woodR:T('pbr/weathered_brown_planks_r.jpg',1,false),cloth:T('cloth_n.jpg',6,false),skin:T('skin_n.jpg',3,false),lava:T('lavatile.jpg',2),grass:T('grasslight-big.jpg',40),grassN:T('grasslight-big-nm.jpg',40,false)};
+Object.assign(TX_,{clay:T('pbr/clay_plaster_a.jpg'),clayN:T('pbr/clay_plaster_n.jpg',1,false),clayR:T('pbr/clay_plaster_r.jpg',1,false),
+ band:T('pbr/red_plaster_weathered_a.jpg'),bandN:T('pbr/red_plaster_weathered_n.jpg',1,false),bandR:T('pbr/red_plaster_weathered_r.jpg',1,false),
+ sand:T('pbr/granite_wall_a.jpg'),sandN:T('pbr/granite_wall_n.jpg',1,false),sandR:T('pbr/granite_wall_r.jpg',1,false),
  rock8:T('pbr/rock_wall_08_a.jpg'),rock8N:T('pbr/rock_wall_08_n.jpg',1,false),rock8R:T('pbr/rock_wall_08_r.jpg',1,false),
  rock5:T('pbr/rock_wall_05_a.jpg'),rock5N:T('pbr/rock_wall_05_n.jpg',1,false),rock5R:T('pbr/rock_wall_05_r.jpg',1,false),
  moss:T('pbr/rock_pitted_mossy_a.jpg'),mossN:T('pbr/rock_pitted_mossy_n.jpg',1,false),mossR:T('pbr/rock_pitted_mossy_r.jpg',1,false),
@@ -564,7 +566,7 @@ function pushOut(p,r){for(const b of boxes){const cx=clamp(p.x,b.x0,b.x1),cz=cla
 function TM(map,nmap,col,tile,o={}){const m=new W.MeshStandardMaterial({color:col,map,normalMap:nmap,roughness:o.rm?1:(o.r??.92),metalness:0,roughnessMap:o.rm||null});if(nmap)m.normalScale.set(o.ns??1,o.ns??1);m.userData.tile=tile;return m;}
 const mRoof=TM(TX_.roof,TX_.roofN,'#ffffff',0,{r:.8,ns:1.6}),mRoof2=TM(TX_.roof,TX_.roofN,'#d8b0a0',0,{r:.8,ns:1.6});
 /* ---- village v2: plastered walls that weather, tiled or thatched hip roofs, ruins, fire ---- */
-const TXV={};for(const n of['rooftile','thatch','char','earth']){TXV[n]=T(n+'_a.jpg');TXV[n+'N']=T(n+'_n.jpg',1,false);TXV[n+'R']=T(n+'_r.jpg',1,false);}
+const TXV={};for(const[n,f]of[['rooftile','pbr/clay_roof_tiles_02'],['thatch','pbr/thatch_roof_angled'],['char','char'],['earth','pbr/red_mud_stones']]){TXV[n]=T(f+'_a.jpg');TXV[n+'N']=T(f+'_n.jpg',1,false);TXV[n+'R']=T(f+'_r.jpg',1,false);}/* Build 40: Poly Haven CC0 maps */
 function weather(m,o={}){const U={uBurn:{value:o.burn||0},uEmb:{value:0}};m.userData.U=U;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
  sh.vertexShader='varying vec3 vWP2;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP2=(modelMatrix*vec4(transformed,1.)).xyz;');
  sh.fragmentShader='uniform float uBurn,uEmb;varying vec3 vWP2;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}\n'+
@@ -576,8 +578,8 @@ function weather(m,o={}){const U={uBurn:{value:o.burn||0},uEmb:{value:0}};m.user
   {vec2 hp=vWP2.xz+vWP2.y*.3;float c=wn(hp*6.+vec2(0.,0.))*wn(hp*13.);totalEmissiveRadiance+=vec3(1.,.32,.06)*smoothstep(.52,.68,c)*uEmb*(1.2+sin(vWP2.x*3.+vWP2.y*5.+uBurn*9.)*.6);}`);};
  m.customProgramCacheKey=()=>'wx'+(o.mud??.85)+(o.streak??1);return m;}
 const mWall=[weather(TM(TX_.clay,TX_.clayN,'#efe2cc',1.6,{rm:TX_.clayR})),weather(TM(TX_.clay,TX_.clayN,'#e2c9a6',1.6,{rm:TX_.clayR})),weather(TM(TX_.clay,TX_.clayN,'#f4efe6',1.6,{rm:TX_.clayR}))],
- mBand=weather(TM(TX_.clay,TX_.clayN,'#9a3a22',1.6,{rm:TX_.clayR}),{streak:.3}),mWood=weather(TM(TX_.wood,null,'#7a4e32',1.2,{r:.8}),{mud:.4,streak:.2}),mStone=weather(TM(TX_.rock8,TX_.rock8N,'#cfc2b0',.9,{rm:TX_.rock8R}),{mud:.5,streak:0}),
- mDoor=weather(TM(TX_.wood,null,'#4a2c1a',.8,{r:.85}),{mud:.3,streak:0}),mKolam=new W.MeshStandardMaterial({color:0xe8e0d2,roughness:1,transparent:true,opacity:.85,polygonOffset:true,polygonOffsetFactor:-2}),
+ mBand=weather(TM(TX_.band,TX_.bandN,'#e6b49c',1.6,{rm:TX_.bandR}),{streak:.3}),mWood=weather(TM(TX_.wood,TX_.woodN,'#a8714a',1.2,{rm:TX_.woodR}),{mud:.4,streak:.2}),mStone=weather(TM(TX_.rock8,TX_.rock8N,'#cfc2b0',.9,{rm:TX_.rock8R}),{mud:.5,streak:0}),
+ mDoor=weather(TM(TX_.wood,TX_.woodN,'#6a4228',.8,{rm:TX_.woodR}),{mud:.3,streak:0}),mKolam=new W.MeshStandardMaterial({color:0xe8e0d2,roughness:1,transparent:true,opacity:.85,polygonOffset:true,polygonOffsetFactor:-2}),
  mCharWood=TM(TXV.char,TXV.charN,'#ffffff',1,{rm:TXV.charR});
 function roofMat(kind,tint){const t=kind==='thatch';const m=new W.MeshStandardMaterial({color:tint||'#ffffff',map:t?TXV.thatch:TXV.rooftile,normalMap:t?TXV.thatchN:TXV.rooftileN,roughnessMap:t?TXV.thatchR:TXV.rooftileR,roughness:1,side:W.DoubleSide});m.normalScale.set(1.3,1.3);return weather(m,{mud:0,streak:.6});}
 const mRoofs=[roofMat('tile'),roofMat('tile','#e8c4b0'),roofMat('tile','#c8a090'),roofMat('thatch'),roofMat('thatch','#c8b8a0')];
@@ -605,7 +607,7 @@ const FRIEZE=new W.MeshStandardMaterial({transparent:true,roughness:1,polygonOff
    else{x.beginPath();x.arc(cx,12,3,0,6.28);x.fill();x.beginPath();x.moveTo(cx,15);x.lineTo(cx-6,24);x.lineTo(cx+6,24);x.closePath();x.fill();x.beginPath();x.moveTo(cx,24);x.lineTo(cx-5,31);x.moveTo(cx,24);x.lineTo(cx+5,31);x.moveTo(cx-8,17);x.lineTo(cx+8,17);x.stroke();}}})});
 function house(x,z,face,w=6,d=5,o={}){const g=new W.Group();g.position.set(x,terrain(x,z),z);g.rotation.y=face;world.add(g);const hs=hash(x,z),seed=hs*99;
  let wm=mWall[Math.floor(hs*3)],band=mBand,wood=mWood,door=mDoor;
- if(o.unique){wm=weather(TM(TX_.clay,TX_.clayN,'#e8dac4',1.6,{rm:TX_.clayR}));band=weather(TM(TX_.clay,TX_.clayN,'#9a3a22',1.6,{rm:TX_.clayR}),{streak:.3});wood=weather(TM(TX_.wood,null,'#7a4e32',1.2,{r:.8}),{mud:.4,streak:.2});door=weather(TM(TX_.wood,null,'#4a2c1a',.8,{r:.85}),{mud:.3,streak:0});}
+ if(o.unique){wm=weather(TM(TX_.clay,TX_.clayN,'#e8dac4',1.6,{rm:TX_.clayR}));band=weather(TM(TX_.band,TX_.bandN,'#e6b49c',1.6,{rm:TX_.bandR}),{streak:.3});wood=weather(TM(TX_.wood,TX_.woodN,'#a8714a',1.2,{rm:TX_.woodR}),{mud:.4,streak:.2});door=weather(TM(TX_.wood,TX_.woodN,'#6a4228',.8,{rm:TX_.woodR}),{mud:.3,streak:0});}
  else if(o.burnt){wm=weather(TM(TX_.clay,TX_.clayN,'#d8c8b0',1.6,{rm:TX_.clayR}),{burn:.75});band=wm;wood=mCharWood;door=mCharWood;}
  const mats=[wm,band,wood,door];
  box(w+1,.5,d+1.6,mStone,0,.1,.4,g);
@@ -657,6 +659,41 @@ function hut(x,z,face,r=2.3){const g=new W.Group();g.position.set(x,terrain(x,z)
  const knot=new W.Mesh(new W.ConeGeometry(.28,.7,10),tm);knot.position.y=2.5+Hh+.15;g.add(knot);const tie=new W.Mesh(new W.TorusGeometry(.2,.05,6,14),mWood);tie.rotation.x=Math.PI/2;tie.position.y=2.5+Hh-.05;g.add(tie);
  addBox(x,z,r*2+.6,r*2+.6);VIL.houses.push({g,x,z,face,w:r*2,d:r*2,mats:[wm],o:{hut:true}});return g;}
 for(const[hx,hz,hf]of[[-20,-10,Math.PI/2],[21,8,-Math.PI/2],[-19,40,Math.PI*.7],[20,-30,-Math.PI/2],[-34,-14,Math.PI/2]])hut(hx,hz,hf,rnd(2,2.5));
+/* ---- Build 40: village props (Poly Haven CC0: brass pots, diya lanterns, baskets, stools, bananas, ferns...). One InstancedMesh per prop part ---- */
+const PROPS={ready:null,n:0};
+{const P={};const put=(id,x,y,z,ry=0,s=1)=>{(P[id]||(P[id]=[])).push([x,y,z,ry,s]);};
+ const _v=new W.Vector3();const L2W=(H,lx,lz)=>{H.g.updateMatrixWorld(true);return H.g.localToWorld(_v.set(lx,0,lz)).clone();};
+ const pick=(h,a)=>a[Math.floor(h*a.length)%a.length];
+ for(const H of VIL.houses){const hs=hash(H.x*1.7,H.z*2.3);const f=H.face;const gy=H.g.position.y;
+  if(H.o.hut){const r=H.w/2;
+   for(const[lx,id]of[[-1.15,pick(hs,['planter_pot_clay','ceramic_pot'])],[1.2,pick(hs*7%1,['wicker_basket_02','wooden_bucket_01'])]]){const w=L2W(H,lx,r+.95);put(id,w.x,terrain(w.x,w.z),w.z,f+hs*6);}
+   const w=L2W(H,r+.7,-.4);put(hs>.5?'shrub_03':'fern_02',w.x,terrain(w.x,w.z),w.z,hs*9,1.3);continue;}
+  const w2=H.w/2,d2=H.d/2,vy=gy+.35;
+  if(H.o.burnt){const w=L2W(H,w2+.3,d2+1.8);put('wooden_bucket_01',w.x,terrain(w.x,w.z),w.z,hs*9);continue;}
+  if(H.o.broken){const w=L2W(H,-w2-.2,d2+1.9);put('wicker_basket_01',w.x,terrain(w.x,w.z),w.z,hs*9);continue;}
+  /* veranda: pots and a stool with fruit either side of the door, a lamp and a brass vase on the threshold */
+  let w=L2W(H,-w2+.85,d2+.62);put(pick(hs,['ceramic_pot','planter_pot_clay','brass_pot_01']),w.x,vy,w.z,f+hs*5);
+  w=L2W(H,w2-.85,d2+.6);put('wooden_stool_01',w.x,vy,w.z,f+.3);put(H.o.unique?'wooden_bowl_01':pick(hs*3%1,['bananas','brass_pot_02','bananas']),w.x,vy+.44,w.z,f+hs*4);
+  if(H.o.unique){const w3=L2W(H,w2-.85,d2+.6);put('food_pomegranate_01',w3.x+.04,vy+.5,w3.z,1);put('food_pomegranate_01',w3.x-.05,vy+.5,w3.z+.04,2);
+   for(const sx of[-1,1]){const we=L2W(H,sx*.98,d2+.32);put('carved_wooden_elephant',we.x,vy,we.z,f+(sx<0?0:Math.PI)+Math.PI/2,1.6);}}
+  else{w=L2W(H,.98,d2+.32);put('brass_diya_lantern',w.x,vy,w.z,f);w=L2W(H,-.98,d2+.3);put('brass_vase_03',w.x,vy,w.z,f);}
+  /* ground: a basket or a water bucket by the steps, a shrub against the side wall */
+  w=L2W(H,(hs>.5?1:-1)*(w2+.25),d2+1.75);put(pick(hs*11%1,['wicker_basket_01','wooden_bucket_01','wicker_basket_02']),w.x,terrain(w.x,w.z),w.z,hs*9);
+  w=L2W(H,-w2-.75,-.6+hs);put(hs>.4?'shrub_03':'fern_02',w.x,terrain(w.x,w.z),w.z,hs*9,1.25);}
+ /* a cooking fire ring in the gap between two houses with stump seats, mossy boulders and ferns in the other gaps */
+ put('stone_fire_pit',-12.5,terrain(-12.5,22),22,.4);addBox(-12.5,22,1.5,1.5);
+ for(const[x,z,r]of[[-14.3,23.4,1],[-10.8,20.4,3]]){put('tree_stump_01',x,terrain(x,z)-.04,z,r,.55);}
+ for(const[x,z,r]of[[13.6,10,0],[-14.2,6,2],[13.8,-21,4]]){put('rock_moss_set_02',x,terrain(x,z)-.1,z,r,1.1);addBox(x,z,2.2,2.2);}
+ for(const[x,z]of[[12.6,26],[12.6,-6],[-12.6,-10],[-12.6,-25]]){put('fern_02',x,terrain(x,z),z,x,1.4);put('shrub_03',x+.9,terrain(x+.9,z+.7),z+.7,z,1.3);}
+ const GLL=new GLTFLoader();const BIG={stone_fire_pit:1,rock_moss_set_02:1,tree_stump_01:1,wicker_basket_01:1,wooden_stool_01:1,ceramic_pot:1};
+ PROPS.ready=Promise.all(Object.keys(P).map(id=>GLL.loadAsync('models/ph/'+id+'.glb').then(gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const list=P[id];
+  const pm=new W.Matrix4(),q=new W.Quaternion(),e=new W.Euler(),sv=new W.Vector3(),pv=new W.Vector3();
+  sc.traverse(m=>{if(!m.isMesh)return;const im=new W.InstancedMesh(m.geometry,m.material,list.length);
+   list.forEach(([x,y,z,ry,s],i)=>{pm.compose(pv.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),sv.set(s,s,s)).multiply(m.matrixWorld);im.setMatrixAt(i,pm);});
+   if(m.material.map)m.material.map.anisotropy=4;m.material.envMapIntensity=.9;
+   im.castShadow=!!BIG[id];im.receiveShadow=true;im.computeBoundingSphere();im.name='prop_'+id;world.add(im);PROPS.n+=list.length;});
+ }).catch(e=>console.warn('prop',id,e))));}
+
 VIL.strike=VIL.houses.find(h=>h.o.unique);
 /* leafy canopies for village trees: clouds of alpha-tested leaf cards, tinted per instance */
 const VFOL=[];
@@ -756,7 +793,7 @@ const LINTEL_M=new W.MeshStandardMaterial({transparent:true,roughness:.9,polygon
   x.fillStyle='#4a3a2a';x.beginPath();x.ellipse(256,48,34,30,0,0,6.28);x.fill();x.fillStyle='#b9a283';x.beginPath();x.arc(244,40,6,0,6.28);x.arc(268,40,6,0,6.28);x.fill();x.fillRect(240,58,32,6);
  })});
 
-const mSand=TM(TX_.rock8,TX_.rock8N,'#fff0dc',1.2,{rm:TX_.rock8R}),mSand2=TM(TX_.rock8,TX_.rock8N,'#e0c8a8',1.2,{rm:TX_.rock8R}),mGold=M('#d9a441',{m:.7,r:.35});
+const mSand=TM(TX_.sand,TX_.sandN,'#fff0dc',1.2,{rm:TX_.sandR}),mSand2=TM(TX_.sand,TX_.sandN,'#e0c8a8',1.2,{rm:TX_.sandR}),mGold=M('#d9a441',{m:.7,r:.35});
 {const cz=(TZ0+TZ1)/2;box(TX*2,TH+3,TZ1-TZ0,mSand2,0,TB+TH/2-1.5,cz);
  for(let k=0;k<6;k++){const top=TB+TH-.4*(k+1);box(10,top-TB+2,1,mSand,0,(top+TB-2)/2,TZ1+k+.5);box(10.04,.07,.14,mSand2,0,top-.035,TZ1+k+1.0);box(10.02,.05,.06,mDkS,0,top-.12,TZ1+k+.98);}
  /* grand stair: stepped side balustrades with a sloping coping, yali-head terminals and brass diya pedestals */
@@ -778,7 +815,7 @@ const mSand=TM(TX_.rock8,TX_.rock8N,'#fff0dc',1.2,{rm:TX_.rock8R}),mSand2=TM(TX_
  box(TX-3,1.4,.8,mSand,-(TX+3)/2,wy+.7,TZ1-.4);box(TX-3,1.4,.8,mSand,(TX+3)/2,wy+.7,TZ1-.4);
  /* gopuram over the gate: Dravidian tiers (tala) with overhanging kapota cornices, pilasters, niches, a parapet of miniature shrines,
     a barrel-vaulted shala crown and a row of kalasha finials */
- const gz=TZ1-1.5,mDk=M('#2a211b',{r:.95}),mJamb=TM(TX_.rock8,TX_.rock8N,'#d8c09c',1.2,{rm:TX_.rock8R});
+ const gz=TZ1-1.5,mDk=M('#2a211b',{r:.95}),mJamb=TM(TX_.sand,TX_.sandN,'#d8c09c',1.2,{rm:TX_.sandR});
  GOP.gz=gz;GOP.tiers=[];
  /* base storey: two massive pylons around the passage, moulded plinth, pilasters and niches */
  for(const sx of[-1,1]){const cx=sx*3.55;box(3.5,5,5.2,mSand,cx,wy+2.5,gz);box(3.8,.35,5.5,mSand2,cx,wy+.18,gz);box(3.7,.18,5.4,mSand,cx,wy+.48,gz);box(3.7,.2,5.4,mSand2,cx,wy+4.9,gz);
@@ -2892,7 +2929,7 @@ function buildCamp(){if(CAMP.g||!FOR.shrine)return;const sp=FOR.shrine.position,
  for(const sx of[-.95,.95]){const st=new W.Mesh(lathe([[.001,0],[.14,0],[.06,.08],[.04,.9],[.12,.95],[.16,1.02],[.001,1.02]],12),gold);st.position.set(sx*1.25,wy,ms+1.2);st.scale.y=1.8;world.add(st);const f=glow(0xffa040,.5,.95);f.position.set(sx*1.25,wy+1.95,ms+1.2);world.add(f);const L=new W.PointLight(0xffa050,10,8,1.6);L.position.set(sx,wy+2.2,sz+1);world.add(L);flames.push({f,f2:f,L,s:sx*4});}
  for(let i=0;i<14;i++){const p=new W.Mesh(new W.SphereGeometry(.05,6,4),i%2?mari:new W.MeshStandardMaterial({color:0xd0102a,roughness:.8}));p.position.set(rnd(-.9,.9),wy+1.86,ms+rnd(.5,.85));world.add(p);}
  /* seated figures in the gopuram niches */
- const sand=TM(TX_.rock8,TX_.rock8N,'#e8d2b0',.5,{rm:TX_.rock8R});const ng=bake('villm',seat(),sand,.5);ng.computeBoundingBox();ng.translate(0,-ng.boundingBox.min.y,0);const slots=[];
+ const sand=TM(TX_.sand,TX_.sandN,'#e8d2b0',.5,{rm:TX_.sandR});const ng=bake('villm',seat(),sand,.5);ng.computeBoundingBox();ng.translate(0,-ng.boundingBox.min.y,0);const slots=[];
  for(const n of GOP.niches)slots.push(n);
  const im=new W.InstancedMesh(ng,sand,slots.length);const m=new W.Matrix4(),q=new W.Quaternion();slots.forEach((p,i)=>{m.compose(V(...p),q,V(1,1,1));im.setMatrixAt(i,m);});im.castShadow=true;im.receiveShadow=true;im.userData.keep=1;world.add(im);
  /* flag pillar (dhvaja stambha) and lamp tower (deepastambha) before the mandapa */
@@ -3086,14 +3123,14 @@ lightScan();
  box(16,TH+3,4.8,mSand2,0,TB+TH/2-1.5,-47.4);box(16.4,.3,5.1,mSand,0,TB+TH-.12,-47.4);for(const sx of[-1,1])addBox(sx*8.2,-47.4,.5,4.8);}
 {const skip=new Set([frag,sky,skyMesh,forestG,...mists]);const a=mergeStatic([...STATIC0].filter(o=>world.children.includes(o)),world,skip);const b=mergeStatic([forestG],forestG,new Set());console.log('merged',a,b);}
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
-window.__A={groundAt,MX,setDoom,clearEnemies,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
+window.__A={groundAt,getTPC,PROPS,MX,setDoom,clearEnemies,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
 /* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;
  const showP=t=>{status.textContent=t;};
  /* 1. wait until every fetch / texture / model has landed and the HDR skies are built */
  let stable=0;await new Promise(res=>{const iv=setInterval(()=>{const busy=LOADQ.pend>0;stable=busy?0:stable+1;showP(busy?`Loading the world… ${LOADQ.done} files in`:'Loading the world…');if(stable>=4){clearInterval(iv);res();}},150);});
- try{await HDR.ready;}catch(_){}
+ try{await HDR.ready;}catch(_){}try{await PROPS.ready;}catch(_){}
  await new Promise(r=>setTimeout(r,50));if(LOADQ.pend>0)await new Promise(res=>{const iv=setInterval(()=>{if(LOADQ.pend===0){clearInterval(iv);res();}},100);});
  applySet();
  showP('Preparing shaders…');await new Promise(r=>requestAnimationFrame(r));
