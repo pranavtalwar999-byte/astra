@@ -376,7 +376,7 @@ const status=$('#status');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{b.closest('.panel').hidden=true;};
 $('#bStory').onclick=()=>{$('#codex').hidden=false;};
 $('#bCtrl').onclick=()=>{$('#ctrl').hidden=false;};
-/* ---- Build 37 load tracker: every fetch and three.js loader is counted, so play only starts once all of it is in memory ---- */
+/* ---- Build 36 load tracker: every fetch and three.js loader is counted, so play only starts once all of it is in memory ---- */
 const LOADQ={pend:0,done:0,last:performance.now()};
 {const f0=window.fetch.bind(window);window.fetch=(...a)=>{LOADQ.pend++;LOADQ.last=performance.now();return f0(...a).finally(()=>{LOADQ.pend--;LOADQ.done++;LOADQ.last=performance.now();});};
  const M=THREE.DefaultLoadingManager,s0=M.itemStart.bind(M),e0=M.itemEnd.bind(M),r0=M.itemError.bind(M);
@@ -3086,7 +3086,7 @@ lightScan();
 setDoom(.42);hero.root.visible=true;function titlePose(){Pl.pos.set(.8,groundAt(.8,-8),-8);Pl.yaw=Math.PI*1.04;Pl.state='idle';Pl.vel&&Pl.vel.set(0,0,0);}titlePose();cam.position.set(3,2,-10);cam.lookAt(0,4,-30);
 window.__A={groundAt,MX,spawnWave,DIR,deathBurst,setForest,ATM,MTG,TEMPLE_L,BRG,brLocal,onBridge,heroClipT:dt=>{const r=heroClip(Pl,dt);return r?[Object.keys(ANIM).find(k=>ANIM[k]===r[0]),r[1],r[4]]:null},animStep:dt=>animPlayer(dt),ANIM,applyAnim:(...a)=>applyAnim(...a),setDoom:v=>setDoom(v),followCamT:dt=>followCam(dt),LIP,lipTick,speakerRig,mouthWeights,baba,BABA,CAMP,buildCamp,babaAt,roadX,roadH,terrain,sageCine,FX,FIRES,VIL,VILS,lightning,startHouseFire,sub:(a,b)=>sub(a,b),world,R,startRest:()=>startRest(),FOR,taunt:(a,b)=>taunt(a,b),TU,shotJump:(name,i,k)=>{const arr={opening,fragCine,endCine1,ammaCine1,ammaCine2,ch1Open,vetalaCine,ch1End,restCine,sageCine}[name];G.cineFreeze=null;if(!cine||cine.shots!==arr){stopVO();runCine(arr,()=>{},'x');}while(cine.i<i){nextShot();}G.cineFreeze=k;return arr.length;},cineLens:()=>({opening:opening.length,fragCine:fragCine.length,endCine1:endCine1.length,ammaCine1:ammaCine1.length,ammaCine2:ammaCine2.length,ch1Open:ch1Open.length,vetalaCine:vetalaCine.length,ch1End:ch1End.length}),hurtEnemy,heroBlood,fpx,clearEnemies,W,cam,hero,G,C,Pl,setDoom,spawnEnemy,enemies,amma,gainXP,story2:()=>runCine(ammaCine2,()=>{},'a2'),story1:()=>runCine(ammaCine1,()=>{},'a1'),setScene:v=>{scene=v==='c'?cosmos:world;}};
 frame();
-/* ---- Build 37: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
+/* ---- Build 36: nothing streams or compiles during play. Wait for every file, upload every texture, compile every shader up front ---- */
 {const tip=$('#bBegin');tip.disabled=true;
  const showP=t=>{status.textContent=t;};
  /* 1. wait until every fetch / texture / model has landed and the HDR skies are built */
