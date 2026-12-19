@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 42</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 43</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -1476,12 +1476,13 @@ function mxFeet(M,dt,p){/* Build 42: plant the real soles of the mesh (the ankle
  if(!M.soles){M.v=new W.Vector3();M.lift=.2;M.base=null;let sk=null;M.arm.parent.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o;});M.sk=sk;M.soles=[[],[]];
   if(sk){const pa=sk.geometry.attributes.position;let mn=1e9;for(let i=0;i<pa.count;i++)mn=Math.min(mn,pa.getY(i));const L=[[],[]];
    for(let i=0;i<pa.count;i++)if(pa.getY(i)<mn+.07)L[pa.getX(i)<0?0:1].push(i);
-   for(let f=0;f<2;f++){const a=L[f],st=Math.max(1,Math.floor(a.length/64));for(let k=0;k<a.length;k+=st)M.soles[f].push(a[k]);}}}
+   for(let f=0;f<2;f++){const a=L[f],st=Math.max(1,Math.floor(a.length/64));for(let k=0;k<a.length;k+=st)M.soles[f].push(a[k]);}
+   const bd=[];for(let i=0;i<pa.count;i+=150)bd.push(i);M.soles.push(bd);/* a coarse whole-body sample: lying, kneeling and rolling rest on their lowest point */}}
  const sk=M.sk;if(!sk||!M.soles[0].length)return;
- let want=p.state==='dead'||p.state==='sleep'?M.lift:M.lift;if(p.onGround&&p.state!=='dead'&&p.state!=='sleep'){M.spin.position.y=0;M.spin.parent.updateWorldMatrix(true,false);M.spin.updateMatrixWorld(true);/* parents first, then the full update so the skin's bind inverse is fresh too */
+ let want=M.lift;if(p.onGround){M.spin.position.y=0;M.spin.parent.updateWorldMatrix(true,false);M.spin.updateMatrixWorld(true);/* parents first, then the full update so the skin's bind inverse is fresh too */
   const pa=sk.geometry.attributes.position;let need=-9;
   for(const S of M.soles)for(const i of S){M.v.fromBufferAttribute(pa,i);sk.applyBoneTransform(i,M.v);M.v.applyMatrix4(sk.matrixWorld);need=Math.max(need,groundAt(M.v.x,M.v.z)+.008-M.v.y);}
-  want=clamp(need,0,.6);}
+  want=clamp(need,-.3,.6);}
  M.lift=lerp(M.lift,want,1-Math.exp(-dt*(want>M.lift?30:3)));M.spin.position.y=M.lift;}/* rise fast so no foot sinks; sink slowly so the stride's flight phase doesn't bob the body */
 /* hero: Veer — Kalari warrior, heavy build */
 const STATIC0=new Set(world.children);

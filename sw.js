@@ -1,6 +1,6 @@
 /* Astra service worker — keeps every game file on the player's device after the first visit.
    Bump VERSION on every build so players get the new files (old caches are deleted). */
-const VERSION = 'astra-b42';
+const VERSION = 'astra-b43';
 const CORE = ['./', 'index.html', 'camera.js', 'lib/three/three.module.min.js'];
 
 self.addEventListener('install', e => {
