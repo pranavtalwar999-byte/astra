@@ -70,7 +70,7 @@ button:hover,button:focus-visible{background:rgba(233,179,92,.2);outline:2px sol
 <div class="t-opts"><button id="bVo">Voices: on</button><label class="file"><input id="mp3" type="file" accept="audio/*">Load your own soundtrack</label></div>
 <div id="status">Loading the engine…</div>
 </div>
-<div id="tfoot"><b id="tbuild">Build 40</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
+<div id="tfoot"><b id="tbuild">Build 41</b><span><i><kbd>↑↓</kbd>Navigate</i><i><kbd>Enter</kbd>Select</i><i><kbd>Mouse</kbd>Click to lock the camera</i></span></div>
 </div>
 </div>
 
@@ -368,6 +368,7 @@ import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {ThirdPersonCamera,CAMERA_CONFIG} from './camera.js';
 window.THREE=THREE;
 {
@@ -641,10 +642,18 @@ function house(x,z,face,w=6,d=5,o={}){const g=new W.Group();g.position.set(x,ter
  if(!o.burnt&&!o.broken){const fr=new W.Mesh(new W.PlaneGeometry(w-.3,.36),FRIEZE);fr.position.set(0,2.62,d/2+.012);g.add(fr);}
  const ww=Math.abs(Math.sin(face))>.5?d:w,dd=Math.abs(Math.sin(face))>.5?w:d;addBox(x,z,ww+.4,dd+.4);
  const H0={g,x,z,face,w,d,mats,o};VIL.houses.push(H0);if(o.unique)g.traverse(m=>{if(m.isMesh)m.userData.keep=1;});return H0;}
+/* Build 41: the intact houses are full models (a Kerala tharavadu and a Chola village house, front door on +Z). Loaded before Begin in the props block */
+const HMOD={kerala:{w:8.6,d:9.3,z0:-.1},chola:{w:7.74,d:9.16,z0:-.03}};
+function houseModel(x,z,face,kind){const M=HMOD[kind];const g=new W.Group();const c=Math.cos(face),sn=Math.sin(face);let y=1e9;
+ for(const[a,b]of[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]]){const lx=a*M.w*.42,lz=b*M.d*.42;y=Math.min(y,terrain(x+lx*c+lz*sn,z-lx*sn+lz*c));}
+ g.position.set(x,y-.06,z);g.rotation.y=face;world.add(g);
+ const ww=Math.abs(sn)>.5?M.d:M.w,dd=Math.abs(sn)>.5?M.w:M.d;addBox(x+M.z0*sn,z+M.z0*c,ww-.3,dd-.3);
+ const H0={g,x,z,face,w:M.w-3,d:M.d-3.4,mats:[],o:{model:kind}};VIL.houses.push(H0);return H0;}
+let _hk=0;const HK=()=>(_hk++%2?'chola':'kerala');
 for(const z of[30,14,-2,-18,-32]){
- house(-12,z,Math.PI/2,6,5,z===-18?{broken:{t:.25,k:2.6,r:1.6},burnt:true}:z===-32?{broken:{t:.8,k:2.2,r:1.3}}:{});
- house(12,z+4,-Math.PI/2,6,5,z===14?{unique:true,thatch:true}:z===-2?{burnt:true}:{});}
-house(-26,6,Math.PI/2,5,4,{broken:{t:.6,k:2,r:1.8},burnt:true});house(27,-10,-Math.PI/2,5,4,{thatch:true});house(-25,-24,Math.PI/2,5,4);house(26,24,-Math.PI/2,5,4,{thatch:true});
+ if(z===-18||z===-32)house(-12,z,Math.PI/2,6,5,z===-18?{broken:{t:.25,k:2.6,r:1.6},burnt:true}:{broken:{t:.8,k:2.2,r:1.3}});else houseModel(-12.9,z,Math.PI/2,HK());
+ if(z===14||z===-2)house(12,z+4,-Math.PI/2,6,5,z===14?{unique:true,thatch:true}:{burnt:true});else houseModel(12.9,z+4,-Math.PI/2,HK());}
+house(-26,6,Math.PI/2,5,4,{broken:{t:.6,k:2,r:1.8},burnt:true});houseModel(27.5,-10,-Math.PI/2,HK());houseModel(-25.5,-24,Math.PI/2,HK());houseModel(26.5,24,-Math.PI/2,HK());
 function hut(x,z,face,r=2.3){const g=new W.Group();g.position.set(x,terrain(x,z),z);g.rotation.y=face;world.add(g);const hs=hash(x,z);const wm=mWall[Math.floor(hs*3)];
  const pl=new W.Mesh(new W.CylinderGeometry(r+.55,r+.7,.4,28),mStone);pl.position.y=.1;pl.receiveShadow=true;g.add(pl);
  const wl=new W.Mesh(new W.CylinderGeometry(r,r+.05,2.3,28,1,true),wm);wl.position.y=1.45;wl.castShadow=wl.receiveShadow=true;g.add(wl);
@@ -665,6 +674,12 @@ const PROPS={ready:null,n:0};
  const _v=new W.Vector3();const L2W=(H,lx,lz)=>{H.g.updateMatrixWorld(true);return H.g.localToWorld(_v.set(lx,0,lz)).clone();};
  const pick=(h,a)=>a[Math.floor(h*a.length)%a.length];
  for(const H of VIL.houses){const hs=hash(H.x*1.7,H.z*2.3);const f=H.face;const gy=H.g.position.y;
+  if(H.o.model){const D=HMOD[H.o.model].d/2;
+   let w=L2W(H,-2.7,D+.7);put(pick(hs,['ceramic_pot','planter_pot_clay','brass_pot_01']),w.x,terrain(w.x,w.z),w.z,f+hs*5);
+   w=L2W(H,2.8,D+.8);put('wooden_stool_01',w.x,terrain(w.x,w.z),w.z,f+.3);put(pick(hs*3%1,['bananas','brass_pot_02','bananas']),w.x,terrain(w.x,w.z)+.44,w.z,f+hs*4);
+   for(const sx of[-1,1]){w=L2W(H,sx*1.45,D+.45);put('brass_diya_lantern',w.x,terrain(w.x,w.z),w.z,f);}
+   w=L2W(H,(hs>.5?1:-1)*3.7,D+1.6);put(pick(hs*11%1,['wicker_basket_01','wooden_bucket_01','wicker_basket_02']),w.x,terrain(w.x,w.z),w.z,hs*9);
+   w=L2W(H,-HMOD[H.o.model].w/2-.6,-1+hs);put(hs>.4?'shrub_03':'fern_02',w.x,terrain(w.x,w.z),w.z,hs*9,1.25);continue;}
   if(H.o.hut){const r=H.w/2;
    for(const[lx,id]of[[-1.15,pick(hs,['planter_pot_clay','ceramic_pot'])],[1.2,pick(hs*7%1,['wicker_basket_02','wooden_bucket_01'])]]){const w=L2W(H,lx,r+.95);put(id,w.x,terrain(w.x,w.z),w.z,f+hs*6);}
    const w=L2W(H,r+.7,-.4);put(hs>.5?'shrub_03':'fern_02',w.x,terrain(w.x,w.z),w.z,hs*9,1.3);continue;}
@@ -685,14 +700,19 @@ const PROPS={ready:null,n:0};
  for(const[x,z,r]of[[-14.3,23.4,1],[-10.8,20.4,3]]){put('tree_stump_01',x,terrain(x,z)-.04,z,r,.55);}
  for(const[x,z,r]of[[13.6,10,0],[-14.2,6,2],[13.8,-21,4]]){put('rock_moss_set_02',x,terrain(x,z)-.1,z,r,1.1);addBox(x,z,2.2,2.2);}
  for(const[x,z]of[[12.6,26],[12.6,-6],[-12.6,-10],[-12.6,-25]]){put('fern_02',x,terrain(x,z),z,x,1.4);put('shrub_03',x+.9,terrain(x+.9,z+.7),z+.7,z,1.3);}
- const GLL=new GLTFLoader();const BIG={stone_fire_pit:1,rock_moss_set_02:1,tree_stump_01:1,wicker_basket_01:1,wooden_stool_01:1,ceramic_pot:1};
- PROPS.ready=Promise.all(Object.keys(P).map(id=>GLL.loadAsync('models/ph/'+id+'.glb').then(gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const list=P[id];
+ const GLL=new GLTFLoader();GLL.setMeshoptDecoder(MeshoptDecoder);
+ const houseLoads=Object.keys(HMOD).map(kind=>GLL.loadAsync('models/house_'+kind+'.glb').then(gl=>{const sc=gl.scene;
+  sc.traverse(m=>{if(!m.isMesh)return;const mt=m.material;for(const k of['map','normalMap','roughnessMap'])if(mt[k])mt[k].anisotropy=4;mt.envMapIntensity=.9;
+   m.castShadow=!/Tiles/i.test(m.name);m.receiveShadow=true;});/* the tiny roof tiles don't cast shadows: the roof deck under them does */
+  for(const H of VIL.houses)if(H.o.model===kind){const c=sc.clone();H.g.add(c);c.traverse(m=>{if(m.isMesh)m.userData.keep=1;});}
+ }).catch(e=>console.warn('house',kind,e)));const BIG={stone_fire_pit:1,rock_moss_set_02:1,tree_stump_01:1,wicker_basket_01:1,wooden_stool_01:1,ceramic_pot:1};
+ PROPS.ready=Promise.all([...houseLoads,...Object.keys(P).map(id=>GLL.loadAsync('models/ph/'+id+'.glb').then(gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const list=P[id];
   const pm=new W.Matrix4(),q=new W.Quaternion(),e=new W.Euler(),sv=new W.Vector3(),pv=new W.Vector3();
   sc.traverse(m=>{if(!m.isMesh)return;const im=new W.InstancedMesh(m.geometry,m.material,list.length);
    list.forEach(([x,y,z,ry,s],i)=>{pm.compose(pv.set(x,y,z),q.setFromEuler(e.set(0,ry,0)),sv.set(s,s,s)).multiply(m.matrixWorld);im.setMatrixAt(i,pm);});
    if(m.material.map)m.material.map.anisotropy=4;m.material.envMapIntensity=.9;
    im.castShadow=!!BIG[id];im.receiveShadow=true;im.computeBoundingSphere();im.name='prop_'+id;world.add(im);PROPS.n+=list.length;});
- }).catch(e=>console.warn('prop',id,e))));}
+ }).catch(e=>console.warn('prop',id,e)))]);}
 
 VIL.strike=VIL.houses.find(h=>h.o.unique);
 /* leafy canopies for village trees: clouds of alpha-tested leaf cards, tinted per instance */
@@ -735,7 +755,7 @@ for(const[x,z]of[[-8,40],[9,44],[-17,-40],[18,-38],[-20,20],[20,8]])palm(x,z);
  transformed.x+=sw*hg*hg*.16;transformed.z+=sw*hg*hg*.09;`);};
  const N=17000,sg=new W.ConeGeometry(.03,1.15,3,1);sg.translate(0,.575,0);const hg=new W.SphereGeometry(.07,5,4);hg.scale(1,2.6,1);hg.translate(0,1.2,0);
  const st=new W.InstancedMesh(sg,wm,N),hd=new W.InstancedMesh(hg,wm,N);const m=new W.Matrix4(),q=new W.Quaternion(),e=new W.Euler(),s=new W.Vector3(),p=new W.Vector3(),c=new W.Color();
- for(let i=0;i<N;i++){const side=i%2?1:-1;const x=side*rnd(21,78),z=rnd(-38,60);const y=terrain(x,z);const sc=rnd(.75,1.15);
+ for(let i=0;i<N;i++){const side=i%2?1:-1;const x=side*rnd(21,78),z=rnd(-38,60);if(boxes.some(b=>x>b.x0-.6&&x<b.x1+.6&&z>b.z0-.6&&z<b.z1+.6)){i--;continue;}/* Build 41: no wheat inside houses */const y=terrain(x,z);const sc=rnd(.75,1.15);
   e.set(rnd(-.12,.12),rnd(0,6.28),rnd(-.12,.12));q.setFromEuler(e);s.set(sc,sc,sc);p.set(x,y,z);m.compose(p,q,s);st.setMatrixAt(i,m);hd.setMatrixAt(i,m);
   c.setHSL(.1+rnd(-.015,.02),.62,rnd(.42,.56));st.setColorAt(i,c);c.offsetHSL(0,.05,.06);hd.setColorAt(i,c);}
  st.receiveShadow=hd.receiveShadow=true;world.add(st,hd);}
